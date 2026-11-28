@@ -299,7 +299,7 @@ const AHV_MODELL = (() => {
 
     fondsStart: 60359,        // CHF Mio, Ausgleichsfonds der AHV, Stand Ende 2026
     lohnStart: 86500,         // CHF Bruttolohn je Erwerbstätigen und Jahr
-    renteStart: 30700,        // Ausgaben je 65+-Einwohner inkl. 13. Rente, HE, Verwaltung (Kalibrierwert, keine echte Ø-Rente)
+    renteStart: 30700,        // Ausgaben je 65+-Einwohner, HE und Verwaltung enthalten (Kalibrierwert, keine echte Ø-Rente). Basissatz ohne 13. Rente; der Faktor 13/12 schlägt ab 2026 auf.
     mwstMioProPunkt: 4842,    // CHF Mio MWST-Ertrag je Prozentpunkt, Basis 2026
     mwstWachstum: 0.025,      // MWST-Ertrag wächst nominal 2.5 %/Jahr, entkoppelt von der Teuerung (Kalibrierwert)
     dreizehnteAbJahr: 2026,   // 13. AHV-Rente
@@ -385,13 +385,12 @@ const AHV_MODELL = (() => {
     beitragssatz: 0.087,        // Lohnbeitrag AN+AG zusammen
     mwstPunkte: 1.0,            // Prozentpunkte MWST-Anteil
     bundesanteil: 0.202,        // gesetzlicher Bundesanteil an den Ausgaben
-    rendite: 0.025,             // Nominalrendite des Fonds, BSV-Mittel Anlageergebnis 2026–2040 ≈ 2.3 %
+    rendite: 0.025,             // Gesamtanlageertrag des Fonds inkl. Kursgewinne, BSV-Mittel 2026–2040 ≈ 2.3 %
     migration: 75000,           // Nettowanderung Personen p.a.
     lohnwachstum: 0.018,        // nominales Lohnwachstum p.a.
     preisindex: 0.010,          // Teuerung p.a.
     lebenserwartungPlus: 3,     // zusätzliche Jahre Lebenserwartung bis 2065
-    geburten: 82000,            // Geburten p.a.
-    transferFreeze: false       // Bundesbeitrag und MWST nominal einfrieren (Szenario)
+    geburten: 82000             // Geburten p.a.
   };
 
   /* ---- Abgeleitete Tabellen, einmal beim Laden. ---- */
@@ -465,8 +464,7 @@ const AHV_MODELL = (() => {
       fondsEnde: letztes.fonds,
       fondsMinimum: Math.min(...jahre.map(j => j.fonds)),
       satzEnde: letztes.noetigerSatz,
-      saldoEnde: letztes.saldo,
-      saldoMittel: jahre.reduce((s, j) => s + j.saldo, 0) / jahre.length
+      saldoEnde: letztes.saldo
     };
   }
 
@@ -478,7 +476,6 @@ const AHV_MODELL = (() => {
     let rente = KAL.renteStart;
     let mwstFaktor = 1;
     let fonds = KAL.fondsStart;
-    let bundBasis = null;
     const jahre = [];
 
     for (let jahr = KAL.startJahr; jahr <= KAL.endJahr; jahr++) {
@@ -490,9 +487,8 @@ const AHV_MODELL = (() => {
       const ausgaben = bezueger * rente * dreizehnter / 1e6;
 
       const beitraege = p.beitragssatz * lohnmasse;
-      const mwst = p.mwstPunkte * KAL.mwstMioProPunkt * (p.transferFreeze ? 1 : mwstFaktor);
-      if (bundBasis === null) bundBasis = ausgaben;
-      const bund = p.bundesanteil * (p.transferFreeze ? bundBasis : ausgaben);
+      const mwst = p.mwstPunkte * KAL.mwstMioProPunkt * mwstFaktor;
+      const bund = p.bundesanteil * ausgaben;
       const ertraege = Math.max(0, fonds) * p.rendite;
 
       const einnahmen = beitraege + mwst + bund + ertraege;
@@ -637,11 +633,6 @@ const AHV_MODELL = (() => {
       id: "basis", titel: "BSV-Basis",
       text: "Alle Parameter auf dem kalibrierten Ausgangswert, ohne Reform. Achten Sie darauf, in welchem Jahr der Fonds unter null kippt und wie stark der nötige Beitragssatz bis 2065 steigt.",
       params: {}
-    },
-    {
-      id: "eingefroren", titel: "Beitragssatz eingefroren",
-      text: "Der Beitragssatz bleibt bei 8.7 %, Bundesbeitrag und MWST werden auf ihrem nominalen Stand von 2026 eingefroren. Achten Sie auf das Jahr, in dem der Fonds erschöpft ist: es zeigt, wie viel die automatisch mitwachsenden Transfers tragen.",
-      params: { transferFreeze: true }
     },
     {
       id: "reform", titel: "Reformpaket",
