@@ -242,7 +242,8 @@
     <code>Ausgaben = Bezüger 65+ × Ø-Rente × (13/12 ab 2028)</code><br>
     <code>Einnahmen = Satz × Lohnmasse + MWST-Punkt × 5'500 Mio. (teuerungsindexiert) + Bundesanteil × Ausgaben + Rendite × Fonds</code><br>
     <code>Fonds(t+1) = Fonds(t) + Einnahmen − Ausgaben</code><br>
-    <code>Nötiger Satz = (Ausgaben − MWST − Bundesbeitrag − Fondsertrag) / Lohnmasse</code>
+    <code>Nötiger Satz = (Ausgaben − MWST − Bundesbeitrag − Fondsertrag) / Lohnmasse</code><br>
+    <code>Ausgleichssatz: konstanter Satz, Fonds Ende 2065 = Fonds Start (Bisektion)</code>
   </div>
 
   <footer>
@@ -253,8 +254,9 @@
 <script>
 /* ============================================================================
    MODELL — reines, liftbares Modul. Kein DOM, kein document, kein Event.
-   Einzige Schnittstelle: AHV_MODELL.standard (Parameter) und
-   AHV_MODELL.simuliere(parameter) -> { jahre, kennzahlen }.
+   Schnittstelle: AHV_MODELL.standard (Parameter),
+   AHV_MODELL.simuliere(parameter) -> { jahre, kennzahlen },
+   AHV_MODELL.ausgleichssatz(parameter) -> { wert, grenze, grenzeWert }.
    ============================================================================ */
 const AHV_MODELL = (() => {
   "use strict";
@@ -376,7 +378,6 @@ const AHV_MODELL = (() => {
 
   function kennzahlenBilden(jahre) {
     const erschöpft = jahre.find(j => j.fonds < 0);
-    const satzSumme = jahre.reduce((s, j) => s + j.noetigerSatz, 0);
     const letztes = jahre[jahre.length - 1];
     return {
       erschöpfungsJahr: erschöpft ? erschöpft.jahr : null,
@@ -384,7 +385,6 @@ const AHV_MODELL = (() => {
       fondsEnde: letztes.fonds,
       fondsMinimum: Math.min(...jahre.map(j => j.fonds)),
       satzEnde: letztes.noetigerSatz,
-      satzMittel: satzSumme / jahre.length,
       saldoEnde: letztes.saldo,
       saldoMittel: jahre.reduce((s, j) => s + j.saldo, 0) / jahre.length
     };
@@ -448,7 +448,34 @@ const AHV_MODELL = (() => {
     return { jahre: jahre, kennzahlen: kennzahlenBilden(jahre), parameter: p };
   }
 
-  return { kalibrierung: KAL, standard: STANDARD, simuliere: simuliere };
+  /* Ausgleichssatz: der konstante Lohnbeitragssatz AN+AG, bei dem der Fonds
+     Ende 2065 genau wieder dem Anfangsbestand entspricht. Bisektion über die
+     bestehende Simulation; der Endfonds steigt monoton mit dem Satz. */
+  function ausgleichssatz(eingaben) {
+    const p = Object.assign({}, STANDARD, eingaben);
+    const UNTEN = 0;
+    const OBEN = 0.30;
+    const abweichung = s => simuliere(Object.assign({}, p, { beitragssatz: s }))
+      .kennzahlen.fondsEnde - KAL.fondsStart;
+
+    if (abweichung(UNTEN) >= 0) return { wert: null, grenze: "<", grenzeWert: UNTEN };
+    if (abweichung(OBEN) <= 0) return { wert: null, grenze: ">", grenzeWert: OBEN };
+
+    let unten = UNTEN;
+    let oben = OBEN;
+    for (let i = 0; i < 60 && oben - unten > 1e-9; i++) {
+      const mitte = (unten + oben) / 2;
+      if (abweichung(mitte) < 0) unten = mitte; else oben = mitte;
+    }
+    return { wert: (unten + oben) / 2, grenze: null, grenzeWert: null };
+  }
+
+  return {
+    kalibrierung: KAL,
+    standard: STANDARD,
+    simuliere: simuliere,
+    ausgleichssatz: ausgleichssatz
+  };
 })();
 </script>
 
@@ -549,6 +576,7 @@ const AHV_MODELL = (() => {
   let parameter = Object.assign({}, MODUL.standard);
   let aktivesSzenario = "basis";
   let ergebnis = MODUL.simuliere(parameter);
+  let ausgleich = MODUL.ausgleichssatz(parameter);
 
   /* ---------------- Szenario-Tabs ---------------- */
   const tabsBox = document.getElementById("tabs");
@@ -639,11 +667,14 @@ const AHV_MODELL = (() => {
     const fondsWert = k.fondsEnde < 0
       ? "Schulden " + fmt1.format(mrd(-k.fondsEnde)) + " Mrd."
       : fmt1.format(mrd(k.fondsEnde)) + " Mrd.";
+    const ausgleichWert = ausgleich.wert === null
+      ? ausgleich.grenze + " " + fmt1.format(satz(ausgleich.grenzeWert)) + " %"
+      : fmt1.format(satz(ausgleich.wert)) + " %";
 
     box.innerHTML =
       kennzahl("Fonds erschöpft", erschöpfung, k.erschöpfungsJahr ? "erstmals unter null" : "bleibt im Plus") +
       kennzahl("Nötiger Satz 2065", fmt1.format(satz(k.satzEnde)) + " %", "gewählt: " + fmt1.format(satz(parameter.beitragssatz)) + " %") +
-      kennzahl("Ø nötiger Satz", fmt1.format(satz(k.satzMittel)) + " %", "Mittel 2026–2065") +
+      kennzahl("Ausgleichssatz", ausgleichWert, "konstanter Satz 2026–2065, Fonds Ende 2065 = Start") +
       kennzahl("Fonds Ende 2065", fondsWert, "Saldo 2065: " + fmt1.format(mrd(k.saldoEnde)) + " Mrd.", fondsKlasse);
   }
 
@@ -785,6 +816,7 @@ const AHV_MODELL = (() => {
   /* ---------------- Zyklus ---------------- */
   function render() {
     ergebnis = MODUL.simuliere(parameter);
+    ausgleich = MODUL.ausgleichssatz(parameter);
     tabsMarkieren();
     kennzahlenZeichnen();
     chartsZeichnen();
