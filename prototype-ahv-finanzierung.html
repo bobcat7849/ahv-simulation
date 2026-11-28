@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE — AHV-Finanzierung: vier Einnahme-Hebel</title>
+<!--
+  PROTOTYPE (Wegwerf-Code). Keine Tests, keine Persistenz, keine Abstraktionen.
+
+  Frage: Sind die vier Einnahme-Hebel und die demografiegetriebene Ausgabenseite
+  die richtigen Stellschrauben fuer einen AHV-Finanzsimulator — und fuehlen sich
+  Fondsverlauf und finanzierungsnoetiger Beitragssatz plausibel an?
+
+  Modell-Annahmen, die im Kalibrierungsobjekt KAL stehen:
+  - Ein-Jahres-Kohorten 0..95+ (nicht 5-Jahres-Bloecke): die Sterbetafel wird
+    dadurch ohne Gewichte angewendet, und die Altersverschiebung der
+    Lebenserwartung bleibt exakt. 96 Werte pro Jahr sind billig.
+  - Bevoelkerung 2024 in 5-Jahres-Baendern (BFS, grob gerundet, Tausend), im
+    Modell auf Einzeljahre gleichverteilt. Summe 9,0 Mio statt 8,96 Mio.
+  - Sterbetafel als Band-Tabelle, linear interpoliert. Lebenserwartung des
+    Startjahres ca. 83 Jahre (Schweiz 2024: 83,7).
+  - "Lebenserwartung +X Jahre bis 2065" ist als Altersverschiebung der
+    Sterberate umgesetzt: q_t(x) = q(x - X * (t-2026)/39). Damit steigt die
+    Lebenserwartung wirklich um X Jahre, statt ueber eine Verbesserungsrate
+    indirekt kalibriert zu werden.
+  - Geburten als konstante Jahreszahl (kein Fruchtbarkeitsmodell).
+  - Nettowanderung nach festem Altersmuster (15 % 0-19, 55 % 20-39,
+    28 % 40-64, 2 % 65+).
+  - Frauen 64 und Maenner 65 sind zu "65+" zusammengefasst.
+  - Bewusst weggelassen: Fruehbezuege, Ergänzungsleistungen, Verwaltungskosten,
+    IV-Zahlungen, Selbststaendige, auslaendische Beitragsquellen.
+  - Der Fondsertrag wird auf den Jahresanfangsbestand gerechnet, aber nur auf
+    einen positiven Bestand: ein negativer Fonds ist eine Schuld ohne Zinslast.
+    Sonst wuerde die Schuld im Modell exponentiell wachsen und der noetige Satz
+    waere nur noch Zinseszins.
+-->
+<style>
+  :root {
+    --akzent: #2f6f68;
+    --tinte: #232019;
+    --leise: #6d675e;
+    --linie: #e2ded6;
+    --grund: #faf8f5;
+    --karte: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--grund);
+    color: var(--tinte);
+    font: 15px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 44px 26px 72px; }
+
+  header { margin-bottom: 30px; }
+  .marke {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--akzent);
+    border: 1px solid var(--akzent);
+    border-radius: 3px;
+    padding: 3px 9px;
+    margin-bottom: 16px;
+  }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 14px; letter-spacing: -0.01em; font-weight: 600; }
+  .frage {
+    background: var(--karte);
+    border: 1px solid var(--linie);
+    border-left: 3px solid var(--akzent);
+    padding: 16px 20px;
+    margin: 0 0 16px;
+    font-size: 16.5px;
+    max-width: 80ch;
+  }
+  .annahmen { margin: 0; padding-left: 18px; color: var(--leise); font-size: 13.5px; max-width: 88ch; }
+  .annahmen li { margin-bottom: 3px; }
+
+  h2 { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--leise); font-weight: 600; margin: 34px 0 12px; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tab {
+    font: inherit; font-size: 13.5px;
+    background: var(--karte);
+    border: 1px solid var(--linie);
+    color: var(--tinte);
+    border-radius: 999px;
+    padding: 7px 16px;
+    cursor: pointer;
+  }
+  .tab:hover { border-color: var(--akzent); }
+  .tab.aktiv { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+  .szenario-text {
+    background: var(--karte);
+    border: 1px solid var(--linie);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-top: 12px;
+    font-size: 14px;
+    color: #3a352e;
+  }
+  .szenario-text b { font-weight: 600; }
+
+  .kennzahlen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .kennzahl { background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; padding: 14px 16px; }
+  .kennzahl .titel { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--leise); }
+  .kennzahl .wert { font-size: 23px; line-height: 1.25; margin-top: 4px; letter-spacing: -0.01em; }
+  .kennzahl .zusatz { font-size: 12px; color: var(--leise); margin-top: 2px; }
+  .schulden { color: #a8412c; }
+
+  .regler { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 26px; }
+  .regler-feld label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; color: #3a352e; }
+  .regler-feld .wert { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--akzent); white-space: nowrap; }
+  .regler-feld input[type="range"] { width: 100%; margin: 8px 0 2px; accent-color: var(--akzent); }
+  .spanne { display: flex; justify-content: space-between; font-size: 11px; color: var(--leise); }
+  .knopf-zeile { margin-top: 20px; display: flex; align-items: center; gap: 14px; }
+  .knopf {
+    font: inherit; font-size: 13.5px;
+    background: var(--karte);
+    border: 1px solid var(--akzent);
+    color: var(--akzent);
+    border-radius: 6px;
+    padding: 8px 16px;
+    cursor: pointer;
+  }
+  .knopf:hover { background: var(--akzent); color: #fff; }
+  .hinweis { font-size: 12.5px; color: var(--leise); }
+
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; padding: 16px 18px 10px; }
+  .karte h3 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+  .karte .untertitel { font-size: 12px; color: var(--leise); margin-bottom: 8px; }
+  .legende { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--leise); margin-bottom: 4px; }
+  .legende span { display: inline-flex; align-items: center; gap: 5px; }
+  .punkt { width: 9px; height: 2.5px; border-radius: 2px; display: inline-block; }
+  .charts svg { width: 100%; height: auto; display: block; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--karte); }
+  th, td { padding: 6px 7px; text-align: right; border-bottom: 1px solid var(--linie); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--leise); font-weight: 600; border-bottom: 1px solid #cfcac1; }
+  tbody tr:last-child td { border-bottom: none; }
+  .tabellen-karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; overflow: hidden; }
+  .tabellen-karte table { background: transparent; }
+
+  .formeln { font-size: 12.5px; color: var(--leise); line-height: 1.7; margin-top: 14px; }
+  .formeln code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; color: #3a352e; }
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--linie); font-size: 12px; color: var(--leise); }
+
+  @media (max-width: 900px) {
+    .kennzahlen { grid-template-columns: 1fr 1fr; }
+    .regler { grid-template-columns: 1fr 1fr; }
+    .charts { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .regler { grid-template-columns: 1fr; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="marke">Prototype · Wegwerf-Demo · keine Produktion</div>
+    <h1>AHV-Finanzierung: vier Einnahme-Hebel im Zeitraffer</h1>
+    <p class="frage">Sind die vier Einnahme-Hebel (Lohnbeitragssatz, MWST-Anteil, Bundesbeitrag, Ertragsanteil der Vermögen) und die demografiegetriebene Ausgabenseite die richtigen Stellschrauben für einen AHV-Finanzsimulator — und fühlen sich Fondsverlauf und finanzierungsnötiger Beitragssatz plausibel an?</p>
+    <ul class="annahmen">
+      <li>2026 bis 2065, Jahresschritt. Ein-Jahres-Kohorten 0–95+, Frauen 64 und Männer 65 sind als «65+» zusammengefasst.</li>
+      <li>Renten: Bezüger 65+ × Durchschnittsrente; die Rente folgt 50 % Teuerung und 50 % Lohn. 13. Rente ab 2028 als Faktor 13/12.</li>
+      <li>Bewusst weggelassen: Frühbezüge, Ergänzungsleistungen, Verwaltung, IV. Geburten als konstante Zahl, Zuwanderung nach festem Altersmuster.</li>
+      <li>Ziel ist geschärfte Anforderung, nicht Produkt: keine Persistenz, keine Tests, alles im Browser-Speicher.</li>
+    </ul>
+  </header>
+
+  <h2>Geführte Szenarien</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="szenario-text" id="szenarioText"></div>
+
+  <h2>Kennzahlen über den Horizont</h2>
+  <div class="kennzahlen" id="kennzahlen"></div>
+
+  <h2>Stellschrauben</h2>
+  <div class="regler" id="regler"></div>
+  <div class="knopf-zeile">
+    <button class="knopf" id="reset">BSV-Basis zurücksetzen</button>
+    <span class="hinweis" id="hinweis"></span>
+  </div>
+
+  <h2>Verlauf</h2>
+  <div class="charts">
+    <div class="karte">
+      <h3>Fondsstand</h3>
+      <div class="untertitel">Ausgleichsfonds der AHV, Mrd. Franken, Stand Ende Jahr</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Fondsstand</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
+      <div id="chartFonds"></div>
+    </div>
+    <div class="karte">
+      <h3>Jahressaldo</h3>
+      <div class="untertitel">Einnahmen minus Ausgaben, Mrd. Franken</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Saldo</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
+      <div id="chartSaldo"></div>
+    </div>
+    <div class="karte">
+      <h3>Finanzierungsnötiger Beitragssatz</h3>
+      <div class="untertitel">Prozent der Lohnmasse, mit heutigem Satz verglichen</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Nötiger Satz</span><span><i class="punkt" style="background:var(--tinte)"></i>Gewählter Satz</span></div>
+      <div id="chartSatz"></div>
+    </div>
+    <div class="karte">
+      <h3>Bevölkerung nach Alter</h3>
+      <div class="untertitel">Millionen Personen, 20–64 im Erwerbsalter und 65+</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>65+</span><span><i class="punkt" style="background:var(--tinte)"></i>20–64</span></div>
+      <div id="chartBevoelkerung"></div>
+    </div>
+  </div>
+
+  <h2>Jahrestabelle (alle fünf Jahre)</h2>
+  <div class="tabellen-karte">
+    <table>
+      <thead>
+        <tr>
+          <th>Jahr</th>
+          <th>65+ (Mio.)</th>
+          <th>Beiträge</th>
+          <th>MWST</th>
+          <th>Bund</th>
+          <th>Erträge</th>
+          <th>Einnahmen</th>
+          <th>Ausgaben</th>
+          <th>Saldo</th>
+          <th>Fonds</th>
+          <th>Nötiger Satz</th>
+        </tr>
+      </thead>
+      <tbody id="tabellenKörper"></tbody>
+    </table>
+  </div>
+  <div class="formeln">
+    Alle Geldwerte in Mrd. Franken.<br>
+    <code>Ausgaben = Bezüger 65+ × Ø-Rente × (13/12 ab 2028)</code><br>
+    <code>Einnahmen = Satz × Lohnmasse + MWST-Punkt × 5'500 Mio. (teuerungsindexiert) + Bundesanteil × Ausgaben + Rendite × Fonds</code><br>
+    <code>Fonds(t+1) = Fonds(t) + Einnahmen − Ausgaben</code><br>
+    <code>Nötiger Satz = (Ausgaben − MWST − Bundesbeitrag − Fondsertrag) / Lohnmasse</code>
+  </div>
+
+  <footer>
+    Wegwerf-Prototyp. Die Logik steckt in einem reinen Modul (erster Skriptblock, kein Zugriff auf die Seite) und ist als Ganzes in eine echte Codebasis hebbar; die Seite darum ist austauschbar.
+  </footer>
+</div>
+
+<script>
+/* ============================================================================
+   MODELL — reines, liftbares Modul. Kein DOM, kein document, kein Event.
+   Einzige Schnittstelle: AHV_MODELL.standard (Parameter) und
+   AHV_MODELL.simuliere(parameter) -> { jahre, kennzahlen }.
+   ============================================================================ */
+const AHV_MODELL = (() => {
+  "use strict";
+
+  /* ---- Kalibrierung, Startjahr 2026. Jede Zahl ist benannt und begründet. ---- */
+  const KAL = {
+    startJahr: 2026,
+    endJahr: 2065,
+    maxAlter: 95,
+
+    fondsStart: 54000,        // CHF Mio, Ausgleichsfonds der AHV 2024
+    lohnStart: 80000,         // CHF Bruttolohn je Erwerbstätigen und Jahr
+    renteStart: 27500,        // CHF Jahresrente je Bezüger (Mittel über alle Renten)
+    mwstMioProPunkt: 5500,    // CHF Mio MWST-Ertrag je Prozentpunkt
+    dreizehnteAbJahr: 2028,   // 13. AHV-Rente
+
+    // Ständige Wohnbevölkerung 2024, 5-Jahres-Bänder in Tausend, BFS gerundet.
+    // Index i entspricht dem Bandstart 5*i; letztes Band ist 95+.
+    bevoelkerung5J: [
+      445, 470, 455,          // 0–14
+      475, 515, 610, 650, 660, 640, 610, 590, 575, 540, // 15–64
+      440, 380, 345, 305, 190, 70, 30                    // 65+
+    ],
+
+    // Sterberate je Altersjahr, Bandstart -> Rate, linear interpoliert.
+    // Ergibt eine Lebenserwartung von rund 83 Jahren im Startjahr.
+    sterblichkeit: [
+      [0, 0.0035], [1, 0.00012], [15, 0.0005], [30, 0.0011],
+      [50, 0.0045], [65, 0.013], [75, 0.035], [85, 0.13], [95, 0.32]
+    ],
+
+    // Verteilung der Nettowanderung auf Altersbänder (Start, Ende, Anteil).
+    migrationForm: [
+      [0, 19, 0.15], [20, 39, 0.55], [40, 64, 0.28], [65, 95, 0.02]
+    ],
+
+    erwerbsquote1564: 0.72,   // Erwerbstätige je Einwohner 15–64
+    erwerbsquote65plus: 0.12, // Erwerbstätige je Einwohner 65+
+
+    rentenindexPreis: 0.5,    // gemischter Rentenindex: 50 % Teuerung
+    rentenindexLohn: 0.5      //                         50 % Lohn
+  };
+
+  /* ---- Die neun Stellschrauben. Alles andere ist Kalibrierung. ---- */
+  const STANDARD = {
+    beitragssatz: 0.087,        // Lohnbeitrag AN+AG zusammen
+    mwstPunkte: 1.0,            // Prozentpunkte MWST-Anteil
+    bundesanteil: 0.245,        // Anteil des Bundes an den Ausgaben
+    rendite: 0.035,             // Nominalrendite des Fonds
+    migration: 75000,           // Nettowanderung Personen p.a.
+    lohnwachstum: 0.018,        // nominales Lohnwachstum p.a.
+    preisindex: 0.010,          // Teuerung p.a.
+    lebenserwartungPlus: 3,     // zusätzliche Jahre Lebenserwartung bis 2065
+    geburten: 82000,            // Geburten p.a.
+    transferFreeze: false       // Bundesbeitrag und MWST nominal einfrieren (Szenario)
+  };
+
+  /* ---- Abgeleitete Tabellen, einmal beim Laden. ---- */
+  const STERBERATE = (() => {
+    const q = new Array(KAL.maxAlter + 1).fill(0);
+    for (let x = 0; x <= KAL.maxAlter; x++) {
+      let rate = 0;
+      for (const [ab, r] of KAL.sterblichkeit) { if (x >= ab) rate = r; }
+      q[x] = rate;
+    }
+    return q;
+  })();
+
+  const MIGRATIONS_GEWICHTE = (() => {
+    const w = new Array(KAL.maxAlter + 1).fill(0);
+    for (const [von, bis, anteil] of KAL.migrationForm) {
+      const anzahl = bis - von + 1;
+      for (let a = von; a <= bis; a++) w[a] = anteil / anzahl;
+    }
+    return w;
+  })();
+
+  function bevoelkerungStart() {
+    const pop = new Array(KAL.maxAlter + 1).fill(0);
+    KAL.bevoelkerung5J.forEach((tausend, i) => {
+      const start = i * 5;
+      const anzahl = Math.min(5, KAL.maxAlter + 1 - start);
+      for (let k = 0; k < anzahl; k++) pop[start + k] = (tausend * 1000) / anzahl;
+    });
+    return pop;
+  }
+
+  function sterberate(alter) {
+    const a = Math.max(0, Math.min(KAL.maxAlter, alter));
+    const i = Math.floor(a);
+    const j = Math.min(KAL.maxAlter, i + 1);
+    return STERBERATE[i] + (STERBERATE[j] - STERBERATE[i]) * (a - i);
+  }
+
+  function summe(pop, von, bis) {
+    let s = 0;
+    for (let x = von; x <= bis; x++) s += pop[x];
+    return s;
+  }
+
+  function erwerbstaetige(pop) {
+    return summe(pop, 15, 64) * KAL.erwerbsquote1564
+      + summe(pop, 65, KAL.maxAlter) * KAL.erwerbsquote65plus;
+  }
+
+  /* Ein demografischer Jahresschritt: altern, sterben, gebären, zuwandern. */
+  function naechstesJahr(pop, p, jahr) {
+    const verschiebung = p.lebenserwartungPlus
+      * (jahr - KAL.startJahr) / (KAL.endJahr - KAL.startJahr);
+    const neu = new Array(KAL.maxAlter + 1).fill(0);
+    for (let x = 0; x <= KAL.maxAlter; x++) {
+      const ueberlebt = pop[x] * (1 - sterberate(x - verschiebung));
+      neu[Math.min(x + 1, KAL.maxAlter)] += ueberlebt;
+    }
+    neu[0] += p.geburten;
+    for (let x = 0; x <= KAL.maxAlter; x++) neu[x] += p.migration * MIGRATIONS_GEWICHTE[x];
+    return neu;
+  }
+
+  function kennzahlenBilden(jahre) {
+    const erschöpft = jahre.find(j => j.fonds < 0);
+    const satzSumme = jahre.reduce((s, j) => s + j.noetigerSatz, 0);
+    const letztes = jahre[jahre.length - 1];
+    return {
+      erschöpfungsJahr: erschöpft ? erschöpft.jahr : null,
+      fondsStart: jahre[0].fonds - jahre[0].saldo,
+      fondsEnde: letztes.fonds,
+      fondsMinimum: Math.min(...jahre.map(j => j.fonds)),
+      satzEnde: letztes.noetigerSatz,
+      satzMittel: satzSumme / jahre.length,
+      saldoEnde: letztes.saldo,
+      saldoMittel: jahre.reduce((s, j) => s + j.saldo, 0) / jahre.length
+    };
+  }
+
+  /* Jahresrechnung, alles in CHF Mio gerechnet. */
+  function simuliere(eingaben) {
+    const p = Object.assign({}, STANDARD, eingaben);
+    let pop = bevoelkerungStart();
+    let lohn = KAL.lohnStart;
+    let rente = KAL.renteStart;
+    let preisFaktor = 1;
+    let fonds = KAL.fondsStart;
+    let bundBasis = null;
+    const jahre = [];
+
+    for (let jahr = KAL.startJahr; jahr <= KAL.endJahr; jahr++) {
+      const dreizehnter = jahr >= KAL.dreizehnteAbJahr ? 13 / 12 : 1;
+
+      const erwerb = erwerbstaetige(pop);
+      const lohnmasse = erwerb * lohn / 1e6;
+      const bezueger = summe(pop, 65, KAL.maxAlter);
+      const ausgaben = bezueger * rente * dreizehnter / 1e6;
+
+      const beitraege = p.beitragssatz * lohnmasse;
+      const mwst = p.mwstPunkte * KAL.mwstMioProPunkt * (p.transferFreeze ? 1 : preisFaktor);
+      if (bundBasis === null) bundBasis = ausgaben;
+      const bund = p.bundesanteil * (p.transferFreeze ? bundBasis : ausgaben);
+      const ertraege = Math.max(0, fonds) * p.rendite;
+
+      const einnahmen = beitraege + mwst + bund + ertraege;
+      const saldo = einnahmen - ausgaben;
+      const noetigerSatz = (ausgaben - mwst - bund - ertraege) / lohnmasse;
+      const stand = fonds + saldo;
+
+      jahre.push({
+        jahr: jahr,
+        bevoelkerung65plus: bezueger,
+        bevoelkerung2064: summe(pop, 20, 64),
+        erwerbstaetige: erwerb,
+        lohnmasse: lohnmasse,
+        renteJahr: rente * dreizehnter,
+        ausgaben: ausgaben,
+        beitraege: beitraege,
+        mwst: mwst,
+        bund: bund,
+        ertraege: ertraege,
+        einnahmen: einnahmen,
+        saldo: saldo,
+        fonds: stand,
+        noetigerSatz: noetigerSatz
+      });
+
+      fonds = stand;
+      pop = naechstesJahr(pop, p, jahr);
+      lohn *= 1 + p.lohnwachstum;
+      rente *= 1 + KAL.rentenindexPreis * p.preisindex + KAL.rentenindexLohn * p.lohnwachstum;
+      preisFaktor *= 1 + p.preisindex;
+    }
+
+    return { jahre: jahre, kennzahlen: kennzahlenBilden(jahre), parameter: p };
+  }
+
+  return { kalibrierung: KAL, standard: STANDARD, simuliere: simuliere };
+})();
+</script>
+
+<script>
+/* ============================================================================
+   SEITE — dünne Hülle. Kennt nur AHV_MODELL.standard und AHV_MODELL.simuliere.
+   ============================================================================ */
+(() => {
+  "use strict";
+
+  const MODUL = AHV_MODELL;
+  const fmt1 = new Intl.NumberFormat("de-CH", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const fmt0 = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
+
+  /* ---- Regler-Definition: nur Darstellung, die Werte gehören dem Modell.
+         Reglerwert = Modellwert × faktor; Modellwert = Reglerwert / faktor. ---- */
+  const REGLER = [
+    {
+      key: "beitragssatz", label: "Lohnbeitragssatz AN+AG", faktor: 1000,
+      min: 60, max: 140, step: 1,
+      anzeige: v => fmt1.format(v * 100) + " %",
+      spanne: ["6 %", "14 %"]
+    },
+    {
+      key: "mwstPunkte", label: "MWST-Anteil", faktor: 10,
+      min: 0, max: 30, step: 1,
+      anzeige: v => fmt1.format(v) + " Prozentpunkte",
+      spanne: ["0", "3 Punkte"]
+    },
+    {
+      key: "bundesanteil", label: "Bundesbeitrag", faktor: 1000,
+      min: 0, max: 400, step: 5,
+      anzeige: v => fmt1.format(v * 100) + " % der Ausgaben",
+      spanne: ["0 %", "40 %"]
+    },
+    {
+      key: "rendite", label: "Rendite des Fonds", faktor: 1000,
+      min: -20, max: 60, step: 1,
+      anzeige: v => fmt1.format(v * 100) + " % p.a.",
+      spanne: ["−2 %", "6 %"]
+    },
+    {
+      key: "migration", label: "Nettowanderung", faktor: 0.001,
+      min: 0, max: 150, step: 5,
+      anzeige: v => fmt0.format(v) + " Personen p.a.",
+      spanne: ["0", "150'000"]
+    },
+    {
+      key: "lohnwachstum", label: "Lohnwachstum", faktor: 1000,
+      min: 0, max: 40, step: 1,
+      anzeige: v => fmt1.format(v * 100) + " % p.a.",
+      spanne: ["0 %", "4 %"]
+    },
+    {
+      key: "preisindex", label: "Teuerung", faktor: 1000,
+      min: 0, max: 30, step: 1,
+      anzeige: v => fmt1.format(v * 100) + " % p.a.",
+      spanne: ["0 %", "3 %"]
+    },
+    {
+      key: "lebenserwartungPlus", label: "Lebenserwartung bis 2065", faktor: 2,
+      min: 0, max: 16, step: 1,
+      anzeige: v => "+" + fmt1.format(v) + " Jahre",
+      spanne: ["+0", "+8 Jahre"]
+    },
+    {
+      key: "geburten", label: "Geburten", faktor: 0.001,
+      min: 50, max: 120, step: 1,
+      anzeige: v => fmt0.format(v) + " Kinder p.a.",
+      spanne: ["50'000", "120'000"]
+    }
+  ];
+
+  /* ---- Geführte Szenarien: jeder Tab setzt einen bekannten Startzustand. ---- */
+  const SZENARIEN = [
+    {
+      id: "basis", titel: "BSV-Basis",
+      text: "Alle Parameter auf dem kalibrierten Ausgangswert, ohne Reform. Achten Sie darauf, in welchem Jahr der Fonds unter null kippt und wie stark der nötige Beitragssatz bis 2065 steigt.",
+      params: {}
+    },
+    {
+      id: "eingefroren", titel: "Beitragssatz eingefroren",
+      text: "Der Beitragssatz bleibt bei 8.7 %, Bundesbeitrag und MWST werden auf ihrem nominalen Stand von 2026 eingefroren. Achten Sie auf das Jahr, in dem der Fonds erschöpft ist: es zeigt, wie viel die automatisch mitwachsenden Transfers tragen.",
+      params: { transferFreeze: true }
+    },
+    {
+      id: "reform", titel: "Reformpaket",
+      text: "MWST-Anteil +0.5 Punkte, Beitragssatz +0.7 Punkte, Rendite +0.5 Punkte. Achten Sie darauf, ob der Fonds bis 2065 im Plus bleibt und ob der nötige Satz am Ende noch über dem gewählten liegt.",
+      params: { mwstPunkte: 1.5, beitragssatz: 0.094, rendite: 0.040 }
+    },
+    {
+      id: "alterung", titel: "Alterung verschärft",
+      text: "Die Lebenserwartung steigt um 5 statt 3 Jahre bis 2065, die Nettowanderung halbiert sich auf 37'500 Personen. Achten Sie auf den Unterschied beim nötigen Satz 2065 und auf den Fondsverlauf.",
+      params: { lebenserwartungPlus: 5, migration: 37500 }
+    }
+  ];
+
+  let parameter = Object.assign({}, MODUL.standard);
+  let aktivesSzenario = "basis";
+  let ergebnis = MODUL.simuliere(parameter);
+
+  /* ---------------- Szenario-Tabs ---------------- */
+  const tabsBox = document.getElementById("tabs");
+  const szenarioText = document.getElementById("szenarioText");
+  const szenarioKnoepfe = new Map();
+
+  SZENARIEN.forEach(sz => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tab";
+    b.textContent = sz.titel;
+    b.addEventListener("click", () => szenarioLaden(sz.id));
+    tabsBox.appendChild(b);
+    szenarioKnoepfe.set(sz.id, b);
+  });
+
+  function szenarioLaden(id) {
+    const sz = SZENARIEN.find(s => s.id === id);
+    parameter = Object.assign({}, MODUL.standard, sz.params);
+    aktivesSzenario = id;
+    reglerSetzen();
+    render();
+  }
+
+  function tabsMarkieren() {
+    szenarioKnoepfe.forEach((b, id) => b.classList.toggle("aktiv", id === aktivesSzenario));
+    const sz = SZENARIEN.find(s => s.id === aktivesSzenario);
+    if (sz) {
+      szenarioText.innerHTML = "<b>" + sz.titel + ".</b> " + sz.text;
+      document.getElementById("hinweis").textContent = "";
+    } else {
+      szenarioText.innerHTML = "<b>Freies Spiel.</b> Die Regler weichen vom gewählten Szenario ab. Bewegen Sie einen Regler weiter, um zu sehen, wie stark der Fondsverlauf auf einen einzelnen Hebel reagiert.";
+      document.getElementById("hinweis").textContent = "Parameter angepasst: kein Szenario aktiv.";
+    }
+  }
+
+  /* ---------------- Regler ---------------- */
+  const reglerBox = document.getElementById("regler");
+  const reglerFelder = new Map();
+
+  REGLER.forEach(r => {
+    const feld = document.createElement("div");
+    feld.className = "regler-feld";
+    feld.innerHTML =
+      '<label for="r-' + r.key + '"><span>' + r.label + '</span>' +
+      '<span class="wert" id="w-' + r.key + '"></span></label>' +
+      '<input type="range" id="r-' + r.key + '" min="' + r.min + '" max="' + r.max + '" step="' + r.step + '">' +
+      '<div class="spanne"><span>' + r.spanne[0] + '</span><span>' + r.spanne[1] + '</span></div>';
+    reglerBox.appendChild(feld);
+
+    const input = feld.querySelector("input");
+    reglerFelder.set(r.key, { input: input, definition: r });
+    input.addEventListener("input", () => {
+      parameter[r.key] = parseFloat(input.value) / r.faktor;
+      aktivesSzenario = null;
+      tabsMarkieren();
+      reglerBeschriften(r);
+      render();
+    });
+  });
+
+  function reglerBeschriften(r) {
+    document.getElementById("w-" + r.key).textContent = r.anzeige(parameter[r.key]);
+  }
+
+  function reglerSetzen() {
+    REGLER.forEach(r => {
+      const feld = reglerFelder.get(r.key);
+      feld.input.value = String(Math.round(parameter[r.key] * r.faktor));
+      reglerBeschriften(r);
+    });
+  }
+
+  document.getElementById("reset").addEventListener("click", () => szenarioLaden("basis"));
+
+  /* ---------------- Formatierung ---------------- */
+  const mrd = v => (v / 1000);
+  const satz = v => v * 100;
+
+  /* ---------------- Kennzahlen ---------------- */
+  function kennzahlenZeichnen() {
+    const k = ergebnis.kennzahlen;
+    const box = document.getElementById("kennzahlen");
+    const erschöpfung = k.erschöpfungsJahr
+      ? String(k.erschöpfungsJahr)
+      : "nicht bis 2065";
+    const fondsKlasse = k.fondsEnde < 0 ? " schulden" : "";
+    const fondsWert = k.fondsEnde < 0
+      ? "Schulden " + fmt1.format(mrd(-k.fondsEnde)) + " Mrd."
+      : fmt1.format(mrd(k.fondsEnde)) + " Mrd.";
+
+    box.innerHTML =
+      kennzahl("Fonds erschöpft", erschöpfung, k.erschöpfungsJahr ? "erstmals unter null" : "bleibt im Plus") +
+      kennzahl("Nötiger Satz 2065", fmt1.format(satz(k.satzEnde)) + " %", "gewählt: " + fmt1.format(satz(parameter.beitragssatz)) + " %") +
+      kennzahl("Ø nötiger Satz", fmt1.format(satz(k.satzMittel)) + " %", "Mittel 2026–2065") +
+      kennzahl("Fonds Ende 2065", fondsWert, "Saldo 2065: " + fmt1.format(mrd(k.saldoEnde)) + " Mrd.", fondsKlasse);
+  }
+
+  function kennzahl(titel, wert, zusatz, klasse) {
+    return '<div class="kennzahl"><div class="titel">' + titel + '</div>' +
+      '<div class="wert' + (klasse || "") + '">' + wert + '</div>' +
+      '<div class="zusatz">' + zusatz + '</div></div>';
+  }
+
+  /* ---------------- Charts (Inline-SVG, kein Fremdcode) ---------------- */
+  const BREITE = 560;
+  const HOEHE = 210;
+  const RAND_L = 52;
+  const RAND_R = 14;
+  const RAND_O = 16;
+  const RAND_U = 28;
+
+  function zeichneChart(zielId, cfg) {
+    const jahre = ergebnis.jahre;
+    const jahrVon = jahre[0].jahr;
+    const jahrBis = jahre[jahre.length - 1].jahr;
+    const xs = j => RAND_L + (j - jahrVon) / (jahrBis - jahrVon) * (BREITE - RAND_L - RAND_R);
+
+    const alle = [];
+    cfg.serien.forEach(s => s.punkte.forEach(v => alle.push(v)));
+    let min = Math.min(...alle);
+    let max = Math.max(...alle);
+    if (cfg.nullLinie) { min = Math.min(min, 0); max = Math.max(max, 0); }
+    const spanne = (max - min) || 1;
+    min -= spanne * 0.10;
+    max += spanne * 0.10;
+    if (cfg.nullLinie) min = Math.min(min, 0);
+    const ys = v => RAND_O + (max - v) / (max - min) * (HOEHE - RAND_O - RAND_U);
+
+    let svg = '<svg viewBox="0 0 ' + BREITE + ' ' + HOEHE + '" role="img" aria-label="' + cfg.titel + '">';
+
+    // Y-Gitter mit Beschriftung
+    for (let i = 0; i <= 4; i++) {
+      const wert = min + (max - min) * i / 4;
+      const y = ys(wert);
+      svg += '<line x1="' + RAND_L + '" y1="' + y.toFixed(1) + '" x2="' + (BREITE - RAND_R) + '" y2="' + y.toFixed(1) + '" stroke="#eceae5" stroke-width="1"/>';
+      svg += '<text x="' + (RAND_L - 8) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#8a8479">' + cfg.yLabel(wert) + '</text>';
+    }
+
+    // X-Beschriftung
+    [2026, 2035, 2045, 2055, 2065].forEach(j => {
+      svg += '<text x="' + xs(j).toFixed(1) + '" y="' + (HOEHE - 8) + '" text-anchor="middle" font-size="10" fill="#8a8479">' + j + '</text>';
+    });
+
+    // Null-Linie
+    if (cfg.nullLinie) {
+      const y0 = ys(0);
+      svg += '<line x1="' + RAND_L + '" y1="' + y0.toFixed(1) + '" x2="' + (BREITE - RAND_R) + '" y2="' + y0.toFixed(1) + '" stroke="#b8b2a7" stroke-width="1" stroke-dasharray="3 3"/>';
+    }
+
+    // Datenreihen
+    cfg.serien.forEach(s => {
+      const d = s.punkte.map((v, i) => (i === 0 ? "M" : "L") + xs(jahre[i].jahr).toFixed(1) + " " + ys(v).toFixed(1)).join(" ");
+      svg += '<path d="' + d + '" fill="none" stroke="' + s.farbe + '" stroke-width="1.9"' +
+        (s.gestrichelt ? ' stroke-dasharray="5 3"' : "") + ' stroke-linejoin="round" stroke-linecap="round"/>';
+    });
+
+    // Markierung der Fonds-Erschöpfung
+    if (cfg.markerJahr) {
+      const x = xs(cfg.markerJahr);
+      const y0 = ys(0);
+      svg += '<line x1="' + x.toFixed(1) + '" y1="' + RAND_O + '" x2="' + x.toFixed(1) + '" y2="' + (HOEHE - RAND_U) + '" stroke="#2f6f68" stroke-width="1" stroke-dasharray="2 3" opacity="0.65"/>';
+      svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y0.toFixed(1) + '" r="2.6" fill="#2f6f68"/>';
+      svg += '<text x="' + (x + 5).toFixed(1) + '" y="' + (RAND_O + 8) + '" font-size="10" fill="#2f6f68">' + cfg.markerJahr + '</text>';
+    }
+
+    svg += '</svg>';
+    document.getElementById(zielId).innerHTML = svg;
+  }
+
+  function chartsZeichnen() {
+    const jahre = ergebnis.jahre;
+    const k = ergebnis.kennzahlen;
+
+    zeichneChart("chartFonds", {
+      titel: "Fondsstand",
+      nullLinie: true,
+      markerJahr: k.erschöpfungsJahr,
+      yLabel: v => fmt0.format(v),
+      serien: [{ farbe: "#2f6f68", punkte: jahre.map(j => mrd(j.fonds)) }]
+    });
+
+    zeichneChart("chartSaldo", {
+      titel: "Jahressaldo",
+      nullLinie: true,
+      yLabel: v => fmt0.format(v),
+      serien: [{ farbe: "#2f6f68", punkte: jahre.map(j => mrd(j.saldo)) }]
+    });
+
+    zeichneChart("chartSatz", {
+      titel: "Beitragssatz",
+      nullLinie: false,
+      yLabel: v => fmt0.format(v) + " %",
+      serien: [
+        { farbe: "#2f6f68", punkte: jahre.map(j => satz(j.noetigerSatz)) },
+        { farbe: "#232019", gestrichelt: true, punkte: jahre.map(() => satz(parameter.beitragssatz)) }
+      ]
+    });
+
+    zeichneChart("chartBevoelkerung", {
+      titel: "Bevölkerung",
+      nullLinie: false,
+      yLabel: v => fmt1.format(v),
+      serien: [
+        { farbe: "#2f6f68", punkte: jahre.map(j => j.bevoelkerung65plus / 1e6) },
+        { farbe: "#232019", gestrichelt: true, punkte: jahre.map(j => j.bevoelkerung2064 / 1e6) }
+      ]
+    });
+  }
+
+  /* ---------------- Tabelle ---------------- */
+  function tabelleZeichnen() {
+    const zeilen = ergebnis.jahre.filter(j => (j.jahr - 2026) % 5 === 0 || j.jahr === 2065);
+    const kopf = document.getElementById("tabellenKörper");
+    kopf.innerHTML = zeilen.map(j => {
+      const fondsKlasse = j.fonds < 0 ? ' class="schulden"' : "";
+      const saldoKlasse = j.saldo < 0 ? ' class="schulden"' : "";
+      return "<tr>" +
+        "<td>" + j.jahr + "</td>" +
+        "<td>" + fmt1.format(j.bevoelkerung65plus / 1e6) + "</td>" +
+        "<td>" + fmt1.format(mrd(j.beitraege)) + "</td>" +
+        "<td>" + fmt1.format(mrd(j.mwst)) + "</td>" +
+        "<td>" + fmt1.format(mrd(j.bund)) + "</td>" +
+        "<td>" + fmt1.format(mrd(j.ertraege)) + "</td>" +
+        "<td>" + fmt1.format(mrd(j.einnahmen)) + "</td>" +
+        "<td>" + fmt1.format(mrd(j.ausgaben)) + "</td>" +
+        "<td" + saldoKlasse + ">" + fmt1.format(mrd(j.saldo)) + "</td>" +
+        "<td" + fondsKlasse + ">" + fmt1.format(mrd(j.fonds)) + "</td>" +
+        "<td>" + fmt1.format(satz(j.noetigerSatz)) + " %</td>" +
+        "</tr>";
+    }).join("");
+  }
+
+  /* ---------------- Zyklus ---------------- */
+  function render() {
+    ergebnis = MODUL.simuliere(parameter);
+    tabsMarkieren();
+    kennzahlenZeichnen();
+    chartsZeichnen();
+    tabelleZeichnen();
+  }
+
+  reglerSetzen();
+  render();
+})();
+</script>
+</body>
+</html>
