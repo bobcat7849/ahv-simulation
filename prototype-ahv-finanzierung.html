@@ -127,6 +127,12 @@
   .knopf:hover { background: var(--akzent); color: #fff; }
   .hinweis { font-size: 12.5px; color: var(--leise); }
 
+  /* Umschalter Historie / Projektion. Nur der aktive Modus zeigt seine Blöcke;
+     die Projektion bleibt der Standardzustand der Seite. */
+  .umschalter { margin: -8px 0 16px; }
+  body.modus-historie .nur-projektion { display: none !important; }
+  body:not(.modus-historie) .nur-historie { display: none !important; }
+
   .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; padding: 16px 18px 10px; }
   .karte h3 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
@@ -176,63 +182,72 @@
     </ul>
   </header>
 
-  <h2>Geführte Szenarien</h2>
-  <div class="tabs" id="tabs"></div>
-  <div class="szenario-text" id="szenarioText"></div>
+  <h2 class="nur-projektion">Geführte Szenarien</h2>
+  <div class="tabs nur-projektion" id="tabs"></div>
+  <div class="szenario-text nur-projektion" id="szenarioText"></div>
 
-  <h2>Kennzahlen über den Horizont</h2>
-  <div class="kennzahlen" id="kennzahlen"></div>
+  <h2 class="nur-projektion">Kennzahlen über den Horizont</h2>
+  <div class="kennzahlen nur-projektion" id="kennzahlen"></div>
 
-  <h2>Stellschrauben</h2>
-  <div class="regler" id="regler"></div>
-  <div class="knopf-zeile">
+  <h2 class="nur-projektion">Stellschrauben</h2>
+  <div class="regler nur-projektion" id="regler"></div>
+  <div class="knopf-zeile nur-projektion">
     <button class="knopf" id="reset">BSV-Basis zurücksetzen</button>
     <span class="hinweis" id="hinweis"></span>
   </div>
 
   <h2>Verlauf</h2>
+  <div class="tabs umschalter" id="modusTabs" role="group" aria-label="Zeitraum">
+    <button type="button" class="tab" data-modus="historie" aria-pressed="false">Historie 1948–2025</button>
+    <button type="button" class="tab aktiv" data-modus="projektion" aria-pressed="true">Projektion 2026–2065</button>
+  </div>
   <div class="charts">
     <div class="karte">
       <h3>Fondsstand</h3>
       <div class="untertitel">Ausgleichsfonds der AHV, Mrd. Franken, Stand Ende Jahr</div>
-      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Fondsstand</span><span><i class="kreis" style="background:#a8412c"></i>BSV-Finanzperspektiven (nominal)</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
+      <div class="legende nur-projektion"><span><i class="punkt" style="background:var(--akzent)"></i>Fondsstand</span><span><i class="kreis" style="background:#a8412c"></i>BSV-Finanzperspektiven (nominal)</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
+      <div class="legende nur-historie"><span><i class="punkt" style="background:var(--akzent)"></i>Fondsstand, 17 Stützjahre</span><span><i class="punkt" style="background:#b8b2a7"></i>Meilenstein</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
       <div id="chartFonds"></div>
     </div>
     <div class="karte">
       <h3>Ausgaben</h3>
       <div class="untertitel">Ausgaben der AHV, Mrd. Franken</div>
-      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Ausgaben</span><span><i class="kreis" style="background:#a8412c"></i>BSV-Finanzperspektiven (nominal)</span></div>
+      <div class="legende nur-projektion"><span><i class="punkt" style="background:var(--akzent)"></i>Ausgaben</span><span><i class="kreis" style="background:#a8412c"></i>BSV-Finanzperspektiven (nominal)</span></div>
+      <div class="legende nur-historie"><span><i class="punkt" style="background:var(--akzent)"></i>Ausgaben, 17 Stützjahre</span><span><i class="punkt" style="background:#b8b2a7"></i>Meilenstein</span></div>
       <div id="chartAusgaben"></div>
     </div>
     <div class="karte">
       <h3>Einnahmen</h3>
       <div class="untertitel">Beiträge, MWST, Bund und Fondsertrag, Mrd. Franken</div>
-      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Einnahmen</span><span><i class="kreis" style="background:#a8412c"></i>BSV-Finanzperspektiven (nominal)</span></div>
+      <div class="legende nur-projektion"><span><i class="punkt" style="background:var(--akzent)"></i>Einnahmen</span><span><i class="kreis" style="background:#a8412c"></i>BSV-Finanzperspektiven (nominal)</span></div>
+      <div class="legende nur-historie"><span><i class="punkt" style="background:var(--akzent)"></i>Einnahmen, 17 Stützjahre</span><span><i class="punkt" style="background:#b8b2a7"></i>Meilenstein</span></div>
       <div id="chartEinnahmen"></div>
     </div>
-    <div class="karte">
+    <div class="karte nur-projektion">
       <h3>Jahressaldo</h3>
       <div class="untertitel">Einnahmen minus Ausgaben, Mrd. Franken</div>
       <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Saldo</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
       <div id="chartSaldo"></div>
     </div>
-    <div class="karte">
+    <div class="karte nur-projektion">
       <h3>Finanzierungsnötiger Beitragssatz</h3>
       <div class="untertitel">Prozent der Lohnmasse, mit heutigem Satz verglichen</div>
       <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Nötiger Satz</span><span><i class="punkt" style="background:var(--tinte)"></i>Gewählter Satz</span></div>
       <div id="chartSatz"></div>
     </div>
-    <div class="karte">
+    <div class="karte nur-projektion">
       <h3>Bevölkerung nach Alter</h3>
       <div class="untertitel">Millionen Personen, 20–64 im Erwerbsalter und 65+</div>
       <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>65+</span><span><i class="punkt" style="background:var(--tinte)"></i>20–64</span></div>
       <div id="chartBevoelkerung"></div>
     </div>
   </div>
-  <p class="fussnote">Referenzpunkte: BSV Finanzperspektiven AHV, Nominalszenario (laufende Preise), Stand 2.7.2026. 2040: BSV-Zeile ist stark gerundet und bricht den eigenen Trend (Wachstumsbruch 2035→2040); Abweichung dort ist erwartbar.</p>
+  <p class="fussnote nur-projektion">Referenzpunkte: BSV Finanzperspektiven AHV, Nominalszenario (laufende Preise), Stand 2.7.2026. 2040: BSV-Zeile ist stark gerundet und bricht den eigenen Trend (Wachstumsbruch 2035→2040); Abweichung dort ist erwartbar.</p>
+  <p class="fussnote nur-historie">Amtliche Reihe BFS/BSV T 13.04.01.01; Fonds = Kapitalkonto, ab 2011 inkl. IV-Darlehen (~10.3 Mrd) — deshalb liegt die Modell-Referenz 2026 (60.4 Mrd) auf derselben Definition.</p>
+  <p class="fussnote nur-historie">Warum liegt heute so viel im Fonds? Jahrzehnte der Umlageüberschüsse, der Golderlös 2007, STAF 2020 und die AHV-21-MWST — der Fonds ist Puffer (seit 1990: 80–113 % einer Jahresausgabe), nie Sparkapital. Ab 2026 kippt die Rechnung ins Minus (13. Rente, Alterung).</p>
 
-  <h2>Jahrestabelle (alle fünf Jahre)</h2>
-  <div class="tabellen-karte">
+  <h2 class="nur-projektion">Jahrestabelle (alle fünf Jahre)</h2>
+  <div class="tabellen-karte nur-projektion">
     <table>
       <thead>
         <tr>
@@ -252,7 +267,7 @@
       <tbody id="tabellenKörper"></tbody>
     </table>
   </div>
-  <div class="formeln">
+  <div class="formeln nur-projektion">
     Alle Geldwerte in Mrd. Franken.<br>
     <code>Ausgaben = Bezüger 65+ × Ø-Rente × 13/12</code><br>
     <code>Einnahmen = Satz × Lohnmasse + MWST-Punkt × 4'842 Mio. (2.5 %/Jahr) + Bundesanteil × Ausgaben + Rendite × Fonds</code><br>
@@ -325,6 +340,44 @@ const AHV_MODELL = (() => {
       2035: { ausgaben: 78117, einnahmen: 72803, fonds: 40034 },
       2040: { ausgaben: 85700, einnahmen: 82000, fonds: 20000 }
     }
+  };
+
+  /* ---- Amtliche Jahresreihe der AHV. Reine Anzeige, kein Modellinput.
+     BFS/BSV T 13.04.01.01 «Finanzen der AHV 1948–2025», Stützjahre, CHF Mrd nominal.
+     fonds = Kapitalkonto, ab 2011 inkl. IV-Darlehen (~10.3 Mrd) — dieselbe
+     Definition wie die Modell-Referenz 2026 (60.4 Mrd). ---- */
+  const HISTORIE = {
+    quelle: "BFS/BSV T 13.04.01.01",
+    reihe: [
+      { jahr: 1948, einnahmen: 0.58, ausgaben: 0.13, fonds: 0.46 },
+      { jahr: 1955, einnahmen: 0.85, ausgaben: 0.38, fonds: 3.80 },
+      { jahr: 1960, einnahmen: 1.12, ausgaben: 0.73, fonds: 5.61 },
+      { jahr: 1965, einnahmen: 1.93, ausgaben: 1.68, fonds: 7.22 },
+      { jahr: 1970, einnahmen: 3.43, ausgaben: 3.00, fonds: 8.55 },
+      { jahr: 1975, einnahmen: 8.44, ausgaben: 8.61, fonds: 11.00 },
+      { jahr: 1980, einnahmen: 10.90, ausgaben: 10.73, fonds: 9.69 },
+      { jahr: 1985, einnahmen: 14.75, ausgaben: 14.46, fonds: 12.25 },
+      { jahr: 1990, einnahmen: 20.36, ausgaben: 18.33, fonds: 18.16 },
+      { jahr: 1995, einnahmen: 24.51, ausgaben: 24.50, fonds: 23.84 },
+      { jahr: 2000, einnahmen: 28.79, ausgaben: 27.72, fonds: 22.72 },
+      { jahr: 2005, einnahmen: 33.71, ausgaben: 31.33, fonds: 29.39 },
+      { jahr: 2010, einnahmen: 38.50, ausgaben: 36.60, fonds: 44.16 },
+      { jahr: 2015, einnahmen: 41.18, ausgaben: 41.74, fonds: 44.23 },
+      { jahr: 2020, einnahmen: 47.92, ausgaben: 45.98, fonds: 47.16 },
+      { jahr: 2024, einnahmen: 56.49, ausgaben: 50.94, fonds: 55.44 },
+      { jahr: 2025, einnahmen: 57.78, ausgaben: 53.34, fonds: 60.36 }
+    ],
+    /* Kurzlabel steht an der Linie, text ist der Tooltip. */
+    meilensteine: [
+      { jahr: 1948, label: "1948 AHV-Start", text: "AHV-Start 1948: erste Renten 40–125 Fr./Monat" },
+      { jahr: 1979, label: "1979 Mischindex", text: "9. Revision 1979: Mischindex aus Preis und Lohn" },
+      { jahr: 1999, label: "1999 Demografie%", text: "1999: Demografieprozent fliesst an die AHV" },
+      { jahr: 2007, label: "2007 Golderlös", text: "2007: SNB-Golderlös +7.0 Mrd" },
+      { jahr: 2011, label: "2011 Trennung", text: "2011: Fonds-Trennung AHV/IV/EO" },
+      { jahr: 2020, label: "2020 STAF", text: "2020: STAF, +2 Mrd./Jahr vom Bund" },
+      { jahr: 2024, label: "2024 AHV 21", text: "2024: AHV 21, MWST +0.4 Punkte" },
+      { jahr: 2026, label: "2026 13. Rente", text: "2026: erste Auszahlung 13. Rente (Dez.)" }
+    ]
   };
 
   /* ---- Die neun Stellschrauben. Alles andere ist Kalibrierung. ---- */
@@ -501,6 +554,7 @@ const AHV_MODELL = (() => {
     kalibrierung: KAL,
     standard: STANDARD,
     bsvReferenz: BSV_REF,
+    historie: HISTORIE,
     simuliere: simuliere,
     ausgleichssatz: ausgleichssatz
   };
@@ -603,6 +657,7 @@ const AHV_MODELL = (() => {
 
   let parameter = Object.assign({}, MODUL.standard);
   let aktivesSzenario = "basis";
+  let modus = "projektion";
   let ergebnis = MODUL.simuliere(parameter);
   let ausgleich = MODUL.ausgleichssatz(parameter);
 
@@ -680,6 +735,30 @@ const AHV_MODELL = (() => {
 
   document.getElementById("reset").addEventListener("click", () => szenarioLaden("basis"));
 
+  /* ---------------- Umschalter Historie / Projektion ----------------
+     Der Modus wechselt nur die Datenquelle der drei Kurvenkarten; Regler,
+     Kennzahlen, Tabelle und die übrigen Karten bleiben Projektion und werden
+     im Historiemodus ausgeblendet. Der Umschlagstand «BSV-Basis» und der
+     Reset wirken nie auf die Historie. */
+  const modusKnoepfe = Array.from(document.querySelectorAll("#modusTabs .tab"));
+
+  function modusSetzen(neu) {
+    modus = neu;
+    document.body.classList.toggle("modus-historie", modus === "historie");
+    modusKnoepfe.forEach(b => {
+      const aktiv = b.dataset.modus === modus;
+      b.classList.toggle("aktiv", aktiv);
+      b.setAttribute("aria-pressed", aktiv ? "true" : "false");
+    });
+    chartsZeichnen();
+  }
+
+  modusKnoepfe.forEach(b => {
+    b.addEventListener("click", () => {
+      if (b.dataset.modus !== modus) modusSetzen(b.dataset.modus);
+    });
+  });
+
   /* ---------------- Formatierung ---------------- */
   const mrd = v => (v / 1000);
   const satz = v => v * 100;
@@ -720,16 +799,51 @@ const AHV_MODELL = (() => {
   const RAND_O = 16;
   const RAND_U = 28;
   const BSV_FARBE = "#a8412c";
+  const LEISE_FARBE = "#8a8479";
+  const MILESTEIN_FARBE = "#b8b2a7";
+  const MILESTEIN_SCHRIFT = 9.5;
+  const MILESTEIN_ZEILE = 12;
 
   /* BSV-Punkte als Mrd. je Kennzahl, für die gemeinsame X-Achse des Modells. */
   const bsvReihe = feld => Object.entries(MODUL.bsvReferenz.punkte)
     .map(([jahr, p]) => ({ jahr: Number(jahr), wert: mrd(p[feld]) }));
 
+  /* Grobe Textbreite in SVG-Einheiten — reicht, um Meilenstein-Labels
+     kollisionsfrei auf Zeilen zu verteilen. */
+  const textBreite = text => text.length * MILESTEIN_SCHRIFT * 0.56;
+
+  /* Gerades Label-Layout: waagrechte Labels in Zeilen über dem Raster. Jede
+     Zeile nimmt ein Label nur auf, wenn links genug Platz bleibt; Labels am
+     Rand werden in den Zeichenbereich geschoben. */
+  function meilensteinLayout(meilensteine, xs) {
+    const belegt = [];
+    return meilensteine.map(m => {
+      const halb = textBreite(m.label) / 2;
+      const x = xs(m.jahr);
+      const mitte = Math.max(halb + 4, Math.min(BREITE - 4 - halb, x));
+      let zeile = belegt.findIndex(rechts => mitte - halb > rechts + 6);
+      if (zeile === -1) zeile = belegt.length;
+      belegt[zeile] = mitte + halb;
+      return { jahr: m.jahr, label: m.label, text: m.text, x: x, mitte: mitte, zeile: zeile };
+    });
+  }
+
+  /* Ein Zeichenweg für beide Modi. cfg.jahre sind die Jahre der Datenpunkte,
+     cfg.xVon/xBis die Achsengrenzen (Historie endet erst 2026, damit der
+     Meilenstein «13. Rente» am rechten Rand sitzt). */
   function zeichneChart(zielId, cfg) {
-    const jahre = ergebnis.jahre;
-    const jahrVon = jahre[0].jahr;
-    const jahrBis = jahre[jahre.length - 1].jahr;
+    const jahre = cfg.jahre;
+    const jahrVon = cfg.xVon !== undefined ? cfg.xVon : jahre[0];
+    const jahrBis = cfg.xBis !== undefined ? cfg.xBis : jahre[jahre.length - 1];
     const xs = j => RAND_L + (j - jahrVon) / (jahrBis - jahrVon) * (BREITE - RAND_L - RAND_R);
+
+    // Meilensteine bekommen einen eigenen Label-Streifen über dem Raster.
+    const marken = cfg.meilensteine ? meilensteinLayout(cfg.meilensteine, xs) : [];
+    const zeilen = marken.reduce((n, m) => Math.max(n, m.zeile + 1), 0);
+    const streifen = zeilen ? zeilen * MILESTEIN_ZEILE + 6 : 0;
+    const hoehe = HOEHE + streifen;
+    const oben = RAND_O + streifen;
+    const unten = hoehe - RAND_U;
 
     const alle = [];
     cfg.serien.forEach(s => s.punkte.forEach(v => alle.push(v)));
@@ -741,21 +855,22 @@ const AHV_MODELL = (() => {
     min -= spanne * 0.10;
     max += spanne * 0.10;
     if (cfg.nullLinie) min = Math.min(min, 0);
-    const ys = v => RAND_O + (max - v) / (max - min) * (HOEHE - RAND_O - RAND_U);
+    if (cfg.minNull) min = Math.max(min, 0);
+    const ys = v => oben + (max - v) / (max - min) * (unten - oben);
 
-    let svg = '<svg viewBox="0 0 ' + BREITE + ' ' + HOEHE + '" role="img" aria-label="' + cfg.titel + '">';
+    let svg = '<svg viewBox="0 0 ' + BREITE + ' ' + hoehe + '" role="img" aria-label="' + cfg.titel + '">';
 
     // Y-Gitter mit Beschriftung
     for (let i = 0; i <= 4; i++) {
       const wert = min + (max - min) * i / 4;
       const y = ys(wert);
       svg += '<line x1="' + RAND_L + '" y1="' + y.toFixed(1) + '" x2="' + (BREITE - RAND_R) + '" y2="' + y.toFixed(1) + '" stroke="#eceae5" stroke-width="1"/>';
-      svg += '<text x="' + (RAND_L - 8) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#8a8479">' + cfg.yLabel(wert) + '</text>';
+      svg += '<text x="' + (RAND_L - 8) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="' + LEISE_FARBE + '">' + cfg.yLabel(wert) + '</text>';
     }
 
     // X-Beschriftung
-    [2026, 2035, 2045, 2055, 2065].forEach(j => {
-      svg += '<text x="' + xs(j).toFixed(1) + '" y="' + (HOEHE - 8) + '" text-anchor="middle" font-size="10" fill="#8a8479">' + j + '</text>';
+    cfg.xTicks.forEach(j => {
+      svg += '<text x="' + xs(j).toFixed(1) + '" y="' + (hoehe - 8) + '" text-anchor="middle" font-size="10" fill="' + LEISE_FARBE + '">' + j + '</text>';
     });
 
     // Null-Linie
@@ -764,12 +879,32 @@ const AHV_MODELL = (() => {
       svg += '<line x1="' + RAND_L + '" y1="' + y0.toFixed(1) + '" x2="' + (BREITE - RAND_R) + '" y2="' + y0.toFixed(1) + '" stroke="#b8b2a7" stroke-width="1" stroke-dasharray="3 3"/>';
     }
 
+    // Meilensteine: vertikale Linien im Raster, Kurzlabel im Streifen darüber
+    marken.forEach(m => {
+      const grundlinie = RAND_O + 9 + m.zeile * MILESTEIN_ZEILE;
+      const steg = grundlinie + 4;
+      svg += '<g><title>' + m.text + '</title>';
+      svg += '<line x1="' + m.x.toFixed(1) + '" y1="' + oben.toFixed(1) + '" x2="' + m.x.toFixed(1) + '" y2="' + unten.toFixed(1) + '" stroke="' + MILESTEIN_FARBE + '" stroke-width="1" stroke-dasharray="2 3"/>';
+      svg += '<circle cx="' + m.x.toFixed(1) + '" cy="' + oben.toFixed(1) + '" r="2" fill="' + MILESTEIN_FARBE + '"/>';
+      svg += '<text x="' + m.mitte.toFixed(1) + '" y="' + grundlinie.toFixed(1) + '" text-anchor="middle" font-size="' + MILESTEIN_SCHRIFT + '" fill="' + LEISE_FARBE + '">' + m.label + '</text>';
+      if (Math.abs(m.mitte - m.x) > 1) {
+        // versetztes Label: kurzer Steg zurück auf die Linie
+        svg += '<line x1="' + m.mitte.toFixed(1) + '" y1="' + (steg + 2) + '" x2="' + m.x.toFixed(1) + '" y2="' + (steg + 2) + '" stroke="' + MILESTEIN_FARBE + '" stroke-width="1"/>';
+      }
+      svg += '</g>';
+    });
+
     // Datenreihen
     cfg.serien.forEach(s => {
-      const d = s.punkte.map((v, i) => (i === 0 ? "M" : "L") + xs(jahre[i].jahr).toFixed(1) + " " + ys(v).toFixed(1)).join(" ");
+      const d = s.punkte.map((v, i) => (i === 0 ? "M" : "L") + xs(jahre[i]).toFixed(1) + " " + ys(v).toFixed(1)).join(" ");
       svg += '<path d="' + d + '" fill="none" stroke="' + s.farbe + '" stroke-width="1.9"' +
         (s.gestrichelt ? ' stroke-dasharray="5 3"' : "") + ' stroke-linejoin="round" stroke-linecap="round"/>';
     });
+
+    // Hinweiszeile im Raster (Historie: Nominalwerte)
+    if (cfg.hinweis) {
+      svg += '<text x="' + (RAND_L + 2) + '" y="' + (oben + 11) + '" font-size="9.5" fill="' + LEISE_FARBE + '">' + cfg.hinweis + '</text>';
+    }
 
     // BSV-Referenzpunkte: reine Anzeige, eigene Farbe, nicht Teil der Modellkurve
     if (cfg.referenz) {
@@ -784,9 +919,9 @@ const AHV_MODELL = (() => {
     if (cfg.markerJahr) {
       const x = xs(cfg.markerJahr);
       const y0 = ys(0);
-      svg += '<line x1="' + x.toFixed(1) + '" y1="' + RAND_O + '" x2="' + x.toFixed(1) + '" y2="' + (HOEHE - RAND_U) + '" stroke="#2f6f68" stroke-width="1" stroke-dasharray="2 3" opacity="0.65"/>';
+      svg += '<line x1="' + x.toFixed(1) + '" y1="' + oben + '" x2="' + x.toFixed(1) + '" y2="' + unten + '" stroke="#2f6f68" stroke-width="1" stroke-dasharray="2 3" opacity="0.65"/>';
       svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y0.toFixed(1) + '" r="2.6" fill="#2f6f68"/>';
-      svg += '<text x="' + (x + 5).toFixed(1) + '" y="' + (RAND_O + 8) + '" font-size="10" fill="#2f6f68">' + cfg.markerJahr + '</text>';
+      svg += '<text x="' + (x + 5).toFixed(1) + '" y="' + (oben + 8) + '" font-size="10" fill="#2f6f68">' + cfg.markerJahr + '</text>';
     }
 
     svg += '</svg>';
@@ -794,11 +929,16 @@ const AHV_MODELL = (() => {
   }
 
   function chartsZeichnen() {
+    if (modus === "historie") { historieCharts(); return; }
     const jahre = ergebnis.jahre;
     const k = ergebnis.kennzahlen;
+    const achsenJahre = jahre.map(j => j.jahr);
+    const xTicks = [2026, 2035, 2045, 2055, 2065];
 
     zeichneChart("chartFonds", {
       titel: "Fondsstand",
+      jahre: achsenJahre,
+      xTicks: xTicks,
       nullLinie: true,
       markerJahr: k.erschöpfungsJahr,
       yLabel: v => fmt0.format(v),
@@ -808,6 +948,8 @@ const AHV_MODELL = (() => {
 
     zeichneChart("chartAusgaben", {
       titel: "Ausgaben",
+      jahre: achsenJahre,
+      xTicks: xTicks,
       nullLinie: false,
       yLabel: v => fmt0.format(v),
       serien: [{ farbe: "#2f6f68", punkte: jahre.map(j => mrd(j.ausgaben)) }],
@@ -816,6 +958,8 @@ const AHV_MODELL = (() => {
 
     zeichneChart("chartEinnahmen", {
       titel: "Einnahmen",
+      jahre: achsenJahre,
+      xTicks: xTicks,
       nullLinie: false,
       yLabel: v => fmt0.format(v),
       serien: [{ farbe: "#2f6f68", punkte: jahre.map(j => mrd(j.einnahmen)) }],
@@ -824,6 +968,8 @@ const AHV_MODELL = (() => {
 
     zeichneChart("chartSaldo", {
       titel: "Jahressaldo",
+      jahre: achsenJahre,
+      xTicks: xTicks,
       nullLinie: true,
       yLabel: v => fmt0.format(v),
       serien: [{ farbe: "#2f6f68", punkte: jahre.map(j => mrd(j.saldo)) }]
@@ -831,6 +977,8 @@ const AHV_MODELL = (() => {
 
     zeichneChart("chartSatz", {
       titel: "Beitragssatz",
+      jahre: achsenJahre,
+      xTicks: xTicks,
       nullLinie: false,
       yLabel: v => fmt0.format(v) + " %",
       serien: [
@@ -841,6 +989,8 @@ const AHV_MODELL = (() => {
 
     zeichneChart("chartBevoelkerung", {
       titel: "Bevölkerung",
+      jahre: achsenJahre,
+      xTicks: xTicks,
       nullLinie: false,
       yLabel: v => fmt1.format(v),
       serien: [
@@ -848,6 +998,41 @@ const AHV_MODELL = (() => {
         { farbe: "#232019", gestrichelt: true, punkte: jahre.map(j => j.bevoelkerung2064 / 1e6) }
       ]
     });
+  }
+
+  /* Historie: dieselben drei Karten und derselbe Zeichenweg, nur mit der
+     amtlichen Reihe als Datenquelle und der Achse 1948–2026. */
+  function historieCharts() {
+    const h = MODUL.historie;
+    const jahre = h.reihe.map(p => p.jahr);
+    const gemeinsam = {
+      jahre: jahre,
+      xVon: 1948,
+      xBis: 2026,
+      xTicks: [1950, 1970, 1990, 2010, 2025],
+      meilensteine: h.meilensteine,
+      hinweis: "Nominalwerte — keine Inflationsbereinigung",
+      minNull: true,
+      yLabel: v => fmt0.format(v)
+    };
+
+    zeichneChart("chartFonds", Object.assign({}, gemeinsam, {
+      titel: "Fondsstand",
+      nullLinie: true,
+      serien: [{ farbe: "#2f6f68", punkte: h.reihe.map(p => p.fonds) }]
+    }));
+
+    zeichneChart("chartAusgaben", Object.assign({}, gemeinsam, {
+      titel: "Ausgaben",
+      nullLinie: false,
+      serien: [{ farbe: "#2f6f68", punkte: h.reihe.map(p => p.ausgaben) }]
+    }));
+
+    zeichneChart("chartEinnahmen", Object.assign({}, gemeinsam, {
+      titel: "Einnahmen",
+      nullLinie: false,
+      serien: [{ farbe: "#2f6f68", punkte: h.reihe.map(p => p.einnahmen) }]
+    }));
   }
 
   /* ---------------- Tabelle ---------------- */
