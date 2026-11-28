@@ -134,6 +134,7 @@
   .legende { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--leise); margin-bottom: 4px; }
   .legende span { display: inline-flex; align-items: center; gap: 5px; }
   .punkt { width: 9px; height: 2.5px; border-radius: 2px; display: inline-block; }
+  .kreis { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   .charts svg { width: 100%; height: auto; display: block; }
 
   table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--karte); }
@@ -146,6 +147,7 @@
 
   .formeln { font-size: 12.5px; color: var(--leise); line-height: 1.7; margin-top: 14px; }
   .formeln code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; color: #3a352e; }
+  .fussnote { font-size: 11.5px; color: var(--leise); line-height: 1.55; margin: 10px 0 0; max-width: 100ch; }
   footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--linie); font-size: 12px; color: var(--leise); }
 
   @media (max-width: 900px) {
@@ -168,7 +170,7 @@
     <p class="frage">Sind die vier Einnahme-Hebel (Lohnbeitragssatz, MWST-Anteil, Bundesbeitrag, Ertragsanteil der Vermögen) und die demografiegetriebene Ausgabenseite die richtigen Stellschrauben für einen AHV-Finanzsimulator — und fühlen sich Fondsverlauf und finanzierungsnötiger Beitragssatz plausibel an?</p>
     <ul class="annahmen">
       <li>2026 bis 2065, Jahresschritt. Ein-Jahres-Kohorten 0–95+, Frauen 64 und Männer 65 sind als «65+» zusammengefasst.</li>
-      <li>Renten: Bezüger 65+ × Durchschnittsrente; die Rente folgt 50 % Teuerung und 50 % Lohn. 13. Rente ab 2028 als Faktor 13/12.</li>
+      <li>Renten: Bezüger 65+ × Durchschnittsrente; die Rente folgt 50 % Teuerung und 50 % Lohn. 13. Rente ab 2026 als Faktor 13/12.</li>
       <li>Bewusst weggelassen: Frühbezüge, Ergänzungsleistungen, Verwaltung, IV. Geburten als konstante Zahl, Zuwanderung nach festem Altersmuster.</li>
       <li>Ziel ist geschärfte Anforderung, nicht Produkt: keine Persistenz, keine Tests, alles im Browser-Speicher.</li>
     </ul>
@@ -193,8 +195,20 @@
     <div class="karte">
       <h3>Fondsstand</h3>
       <div class="untertitel">Ausgleichsfonds der AHV, Mrd. Franken, Stand Ende Jahr</div>
-      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Fondsstand</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Fondsstand</span><span><i class="kreis" style="background:#a8412c"></i>BSV-Finanzperspektiven (nominal)</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
       <div id="chartFonds"></div>
+    </div>
+    <div class="karte">
+      <h3>Ausgaben</h3>
+      <div class="untertitel">Ausgaben der AHV, Mrd. Franken</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Ausgaben</span><span><i class="kreis" style="background:#a8412c"></i>BSV-Finanzperspektiven (nominal)</span></div>
+      <div id="chartAusgaben"></div>
+    </div>
+    <div class="karte">
+      <h3>Einnahmen</h3>
+      <div class="untertitel">Beiträge, MWST, Bund und Fondsertrag, Mrd. Franken</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Einnahmen</span><span><i class="kreis" style="background:#a8412c"></i>BSV-Finanzperspektiven (nominal)</span></div>
+      <div id="chartEinnahmen"></div>
     </div>
     <div class="karte">
       <h3>Jahressaldo</h3>
@@ -215,6 +229,7 @@
       <div id="chartBevoelkerung"></div>
     </div>
   </div>
+  <p class="fussnote">Referenzpunkte: BSV Finanzperspektiven AHV, Nominalszenario (laufende Preise), Stand 2.7.2026. 2040: BSV-Zeile ist stark gerundet und bricht den eigenen Trend (Wachstumsbruch 2035→2040); Abweichung dort ist erwartbar.</p>
 
   <h2>Jahrestabelle (alle fünf Jahre)</h2>
   <div class="tabellen-karte">
@@ -239,8 +254,8 @@
   </div>
   <div class="formeln">
     Alle Geldwerte in Mrd. Franken.<br>
-    <code>Ausgaben = Bezüger 65+ × Ø-Rente × (13/12 ab 2028)</code><br>
-    <code>Einnahmen = Satz × Lohnmasse + MWST-Punkt × 5'500 Mio. (teuerungsindexiert) + Bundesanteil × Ausgaben + Rendite × Fonds</code><br>
+    <code>Ausgaben = Bezüger 65+ × Ø-Rente × 13/12</code><br>
+    <code>Einnahmen = Satz × Lohnmasse + MWST-Punkt × 4'842 Mio. (2.5 %/Jahr) + Bundesanteil × Ausgaben + Rendite × Fonds</code><br>
     <code>Fonds(t+1) = Fonds(t) + Einnahmen − Ausgaben</code><br>
     <code>Nötiger Satz = (Ausgaben − MWST − Bundesbeitrag − Fondsertrag) / Lohnmasse</code><br>
     <code>Ausgleichssatz: konstanter Satz, Fonds Ende 2065 = Fonds Start (Bisektion)</code>
@@ -267,11 +282,12 @@ const AHV_MODELL = (() => {
     endJahr: 2065,
     maxAlter: 95,
 
-    fondsStart: 54000,        // CHF Mio, Ausgleichsfonds der AHV 2024
-    lohnStart: 80000,         // CHF Bruttolohn je Erwerbstätigen und Jahr
-    renteStart: 27500,        // CHF Jahresrente je Bezüger (Mittel über alle Renten)
-    mwstMioProPunkt: 5500,    // CHF Mio MWST-Ertrag je Prozentpunkt
-    dreizehnteAbJahr: 2028,   // 13. AHV-Rente
+    fondsStart: 60359,        // CHF Mio, Ausgleichsfonds der AHV, Stand Ende 2026
+    lohnStart: 86500,         // CHF Bruttolohn je Erwerbstätigen und Jahr
+    renteStart: 30700,        // Ausgaben je 65+-Einwohner inkl. 13. Rente, HE, Verwaltung (Kalibrierwert, keine echte Ø-Rente)
+    mwstMioProPunkt: 4842,    // CHF Mio MWST-Ertrag je Prozentpunkt, Basis 2026
+    mwstWachstum: 0.025,      // MWST-Ertrag wächst nominal 2.5 %/Jahr, entkoppelt von der Teuerung (Kalibrierwert)
+    dreizehnteAbJahr: 2026,   // 13. AHV-Rente
 
     // Ständige Wohnbevölkerung 2024, 5-Jahres-Bänder in Tausend, BFS gerundet.
     // Index i entspricht dem Bandstart 5*i; letztes Band ist 95+.
@@ -293,19 +309,30 @@ const AHV_MODELL = (() => {
       [0, 19, 0.15], [20, 39, 0.55], [40, 64, 0.28], [65, 95, 0.02]
     ],
 
-    erwerbsquote1564: 0.72,   // Erwerbstätige je Einwohner 15–64
-    erwerbsquote65plus: 0.12, // Erwerbstätige je Einwohner 65+
+    erwerbsquote1564: 0.87,   // Erwerbstätige je Einwohner 15–64, über BFS-Quote: Grenzgänger und Selbständige fehlen im Kohortenmodell
+    erwerbsquote65plus: 0.13, // Erwerbstätige je Einwohner 65+
 
     rentenindexPreis: 0.5,    // gemischter Rentenindex: 50 % Teuerung
     rentenindexLohn: 0.5      //                         50 % Lohn
+  };
+
+  /* ---- Eingefrorene BSV-Vergleichswerte. Reine Anzeige, kein Modellinput. ---- */
+  const BSV_REF = {
+    quelle: "BSV Finanzperspektiven AHV, Nominalszenario (laufende Preise), Stand 2.7.2026",
+    punkte: {
+      2026: { ausgaben: 58478, einnahmen: 57174, fonds: 60378 },
+      2030: { ausgaben: 66173, einnahmen: 63423, fonds: 56580 },
+      2035: { ausgaben: 78117, einnahmen: 72803, fonds: 40034 },
+      2040: { ausgaben: 85700, einnahmen: 82000, fonds: 20000 }
+    }
   };
 
   /* ---- Die neun Stellschrauben. Alles andere ist Kalibrierung. ---- */
   const STANDARD = {
     beitragssatz: 0.087,        // Lohnbeitrag AN+AG zusammen
     mwstPunkte: 1.0,            // Prozentpunkte MWST-Anteil
-    bundesanteil: 0.245,        // Anteil des Bundes an den Ausgaben
-    rendite: 0.035,             // Nominalrendite des Fonds
+    bundesanteil: 0.202,        // gesetzlicher Bundesanteil an den Ausgaben
+    rendite: 0.025,             // Nominalrendite des Fonds, BSV-Mittel Anlageergebnis 2026–2040 ≈ 2.3 %
     migration: 75000,           // Nettowanderung Personen p.a.
     lohnwachstum: 0.018,        // nominales Lohnwachstum p.a.
     preisindex: 0.010,          // Teuerung p.a.
@@ -396,7 +423,7 @@ const AHV_MODELL = (() => {
     let pop = bevoelkerungStart();
     let lohn = KAL.lohnStart;
     let rente = KAL.renteStart;
-    let preisFaktor = 1;
+    let mwstFaktor = 1;
     let fonds = KAL.fondsStart;
     let bundBasis = null;
     const jahre = [];
@@ -410,7 +437,7 @@ const AHV_MODELL = (() => {
       const ausgaben = bezueger * rente * dreizehnter / 1e6;
 
       const beitraege = p.beitragssatz * lohnmasse;
-      const mwst = p.mwstPunkte * KAL.mwstMioProPunkt * (p.transferFreeze ? 1 : preisFaktor);
+      const mwst = p.mwstPunkte * KAL.mwstMioProPunkt * (p.transferFreeze ? 1 : mwstFaktor);
       if (bundBasis === null) bundBasis = ausgaben;
       const bund = p.bundesanteil * (p.transferFreeze ? bundBasis : ausgaben);
       const ertraege = Math.max(0, fonds) * p.rendite;
@@ -442,7 +469,7 @@ const AHV_MODELL = (() => {
       pop = naechstesJahr(pop, p, jahr);
       lohn *= 1 + p.lohnwachstum;
       rente *= 1 + KAL.rentenindexPreis * p.preisindex + KAL.rentenindexLohn * p.lohnwachstum;
-      preisFaktor *= 1 + p.preisindex;
+      mwstFaktor *= 1 + KAL.mwstWachstum;
     }
 
     return { jahre: jahre, kennzahlen: kennzahlenBilden(jahre), parameter: p };
@@ -473,6 +500,7 @@ const AHV_MODELL = (() => {
   return {
     kalibrierung: KAL,
     standard: STANDARD,
+    bsvReferenz: BSV_REF,
     simuliere: simuliere,
     ausgleichssatz: ausgleichssatz
   };
@@ -691,6 +719,11 @@ const AHV_MODELL = (() => {
   const RAND_R = 14;
   const RAND_O = 16;
   const RAND_U = 28;
+  const BSV_FARBE = "#a8412c";
+
+  /* BSV-Punkte als Mrd. je Kennzahl, für die gemeinsame X-Achse des Modells. */
+  const bsvReihe = feld => Object.entries(MODUL.bsvReferenz.punkte)
+    .map(([jahr, p]) => ({ jahr: Number(jahr), wert: mrd(p[feld]) }));
 
   function zeichneChart(zielId, cfg) {
     const jahre = ergebnis.jahre;
@@ -700,6 +733,7 @@ const AHV_MODELL = (() => {
 
     const alle = [];
     cfg.serien.forEach(s => s.punkte.forEach(v => alle.push(v)));
+    if (cfg.referenz) cfg.referenz.forEach(r => alle.push(r.wert));
     let min = Math.min(...alle);
     let max = Math.max(...alle);
     if (cfg.nullLinie) { min = Math.min(min, 0); max = Math.max(max, 0); }
@@ -737,6 +771,15 @@ const AHV_MODELL = (() => {
         (s.gestrichelt ? ' stroke-dasharray="5 3"' : "") + ' stroke-linejoin="round" stroke-linecap="round"/>';
     });
 
+    // BSV-Referenzpunkte: reine Anzeige, eigene Farbe, nicht Teil der Modellkurve
+    if (cfg.referenz) {
+      cfg.referenz.forEach(r => {
+        const x = xs(r.jahr);
+        const y = ys(r.wert);
+        svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.2" fill="' + BSV_FARBE + '" stroke="#faf8f5" stroke-width="1"/>';
+      });
+    }
+
     // Markierung der Fonds-Erschöpfung
     if (cfg.markerJahr) {
       const x = xs(cfg.markerJahr);
@@ -759,7 +802,24 @@ const AHV_MODELL = (() => {
       nullLinie: true,
       markerJahr: k.erschöpfungsJahr,
       yLabel: v => fmt0.format(v),
-      serien: [{ farbe: "#2f6f68", punkte: jahre.map(j => mrd(j.fonds)) }]
+      serien: [{ farbe: "#2f6f68", punkte: jahre.map(j => mrd(j.fonds)) }],
+      referenz: bsvReihe("fonds")
+    });
+
+    zeichneChart("chartAusgaben", {
+      titel: "Ausgaben",
+      nullLinie: false,
+      yLabel: v => fmt0.format(v),
+      serien: [{ farbe: "#2f6f68", punkte: jahre.map(j => mrd(j.ausgaben)) }],
+      referenz: bsvReihe("ausgaben")
+    });
+
+    zeichneChart("chartEinnahmen", {
+      titel: "Einnahmen",
+      nullLinie: false,
+      yLabel: v => fmt0.format(v),
+      serien: [{ farbe: "#2f6f68", punkte: jahre.map(j => mrd(j.einnahmen)) }],
+      referenz: bsvReihe("einnahmen")
     });
 
     zeichneChart("chartSaldo", {
