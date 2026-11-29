@@ -3,7 +3,7 @@
 > **Status:** Solution-Design vom 28.11.2026 (Solution-Architect, beauftragt vom Orchestrator); am 29.11.2026 nach Nutzer-Feedback überarbeitet — Umsetzungsplan (M1–M6) gestrichen, Duplikate zu requirements.md und ADR-001 durch Verweise ersetzt.
 > **Verbindliche Quelle:** `docs/requirements.md`, vom Nutzer bestätigt, Commit 8709829. Bei Widerspruch gilt requirements.md; dieses Design entscheidet nur, was die Anforderungen offen lassen — Schichten, Datenfluss, Modulstruktur, Daten-Eigentum, Validierungsmechanik — und wiederholt keine Anforderung.
 > **Primärquelle für Modelllogik und Kalibrierwerte:** `prototype-ahv-finanzierung.html`, erstes `<script>`-Modul `AHV_MODELL` (kalibriert und bitgetestet gegen BSV-Anker in 63ae381 → f3a35bb → 40344b8 → 8709829).
-> **Messwerte:** alle als «Messung» markierten Zahlen stammen aus einem Node-Lauf des Prototypkerns am 28.11.2026 gegen HEAD 8709829 — der Kern wurde dafür ohne Browser geladen und gerechnet. Sie sind Test-Orakel, keine Anforderungen.
+> **Messwerte:** alle als «Messung» markierten Zahlen stammen aus zwei Node-Läufen des Prototypkerns, ohne Browser geladen und gerechnet — 28.11.2026 gegen HEAD 8709829, 29.11.2026 gegen HEAD 0a43320; der Kern ist zwischen beiden Läufen byte-identisch. Undatierte Messungen stammen aus dem Lauf vom 28.11.2026. Sie sind Test-Orakel, keine Anforderungen.
 
 ## 1. Architekturübersicht
 
@@ -114,9 +114,20 @@ Werte und Begründung der drei geführten Szenarien (inklusive des bewusst fehle
 
 `simuliere().kennzahlen`: `erschöpfungsJahr` (erstes fonds < 0, sonst null), `fondsStart` (= `jahre[0].fonds − jahre[0].saldo`), `fondsEnde`, `fondsMinimum`, `satzEnde`, `saldoEnde`. Alle Kennzahlen sind End- oder Extremwerte (FR-015).
 
+**Karten-Orakel (Defaults)** (Messung 29.11.2026, gemessen am Prototypkern HEAD 0a43320, unverändert seit 8709829): nötiger Satz 2065 = 13,5 %; Saldo 2065 = −49'839,6 Mio; Fonds Ende 2065 = −703'299,8 Mio — die Werte der übrigen beiden Karten (Fonds erschöpft, Ausgleichssatz) stehen bereits in §2 und §5.
+
 ### 3.5 Ausgleichssatz-Suche (FR-013/014)
 
-Bisektion von f(s) = fondsEnde(s) − fondsStart über s ∈ [0, 30] %; Abbruch nach 60 Iterationen oder Intervallbreite ≤ 1e-9. Messung: f monoton steigend in s (Sonde, 61 Stützpunkte; Defaults, maximale Entlastung, maximale Belastung); Default-Wurzel 10,76 % (OQ-002 protokolliert gerundet 10,8), bei Lohnwachstum 2,5 % → 10,20 % (OQ-002: 10,2). Grenzfälle FR-014 sind über die Reglerbereiche FR-016 **nicht erreichbar** (Messung: Extrem-Entlastung 4,33 %, Extrem-Belastung 15,48 %; strukturell, weil die 2026er Ausgaben und die Lohnmasse parametrunabhängig fix sind). Beide Zweige bleiben gemäss FR-014 implementiert und sind über Funktionswerte ausserhalb der Reglerbereiche prüfbar: `bundesanteil` 0,9 → `{grenze: "<"}`, `bundesanteil` −5 → `{grenze: ">"}` (beide gemessen). Der gefundene Satz muss fondsEnde wieder ≈ fondsStart bringen; die Toleranz verifiziert die QA-Stufe.
+Bisektion von f(s) = fondsEnde(s) − fondsStart über s ∈ [0, 30] %; Abbruch nach 60 Iterationen oder Intervallbreite ≤ 1e-9. Messung: f monoton steigend in s (Sonde, 61 Stützpunkte; Defaults, Teil-Entlastung, Teil-Belastung — Hebelstände unten); Default-Wurzel 10,76 % (OQ-002 protokolliert gerundet 10,8), bei Lohnwachstum 2,5 % → 10,20 % (OQ-002: 10,2).
+
+**Probe-Hebelstände** (Messung 29.11.2026) — die beiden gepinnten Extremwerte stammen aus Teil-Extremen; die nicht genannten Hebel stehen jeweils auf Default:
+
+| Stand | Hebel | Ausgleichssatz |
+|---|---|---|
+| Teil-Entlastung | mwstPunkte 3, bundesanteil 0.40, rendite 0.06, migration 150'000, lebenserwartungPlus 0, geburten 120'000; lohnwachstum 1,8 % und preisindex 1,0 % auf Default | 4,33 % (genau 4,3328 %) |
+| Teil-Belastung | lebenserwartungPlus 8, migration 0, geburten 50'000, rendite −0.02; übrige Defaults | 15,48 % (genau 15,4753 %) |
+
+**Erreichbarkeit der Grenzfälle FR-014** (Messung 29.11.2026): Der «<»-Zweig ist über die Reglerbereiche FR-016 unerreichbar — das Minimum des Ausgleichssatzes über alle Vollextreme (die acht Hebel ausser beitragssatz, den die Bisektion selbst setzt, sämtlich entlastend, inkl. lohnwachstum 4 % und preisindex 0) liegt bei ≈ 3,54 % (3,5374 %) > 0. Der «>»-Zweig ist über die Reglerbereiche erreichbar: Voll-Belastung — alle acht Hebel belastend, inkl. lohnwachstum 0 und preisindex 3 % — liefert `{wert: null, grenze: ">", grenzeWert: 0.30}`. Beide Zweige bleiben gemäss FR-014 implementiert; testbar ist der «>»-Zweig innerhalb der Reglerbereiche (Testfall Voll-Belastung), der «<»-Zweig nur über Funktionswerte ausserhalb: `bundesanteil` 1,0 → `{grenze: "<"}` (gemessen). Der gefundene Satz muss fondsEnde wieder ≈ fondsStart bringen; die Toleranz verifiziert die QA-Stufe.
 
 ## 4. Validierung — NFR-004 automatisiert, ohne Browser
 
@@ -132,12 +143,13 @@ Priorität nach Risiko: was zuerst stillbrechen kann, bekommt den ersten Test. J
 |---|---|---|---|
 | **Fonds-Rückkopplung** (FR-008/012) | nötiger Satz nutzt Ertrag aus einem ausgeglichenen statt dem simulierten Fonds | rendite = 0 → ertraege = 0 in allen Jahren und noetigerSatz = (ausgaben − mwst − bund)/lohnmasse exakt; rendite > 0 → ertraege(t) = max(0, fonds(t−1)) × rendite; nach Fondskip (Default 2040) ertraege = 0 (keine Schuldzinsen, FR-008) | Node |
 | **Ausgleichssatz-Monotonie** (FR-013) | Bisektion konvergiert bei nicht-monotonem f gegen ein falsches Intervall | fondsEnde(s) nicht fallend, Sonde über [0, 30] %, für Defaults und beide Regler-Extreme; gefundener Satz reproduziert fondsEnde ≈ fondsStart | Node |
-| **Grenzfälle** (FR-014) | Grenzzeichen vertauscht oder Zweig nie geprüft | `bundesanteil` 0,9 → `{grenze: "<"}`; −5 → `{grenze: ">"}` (ausserhalb FR-016, Absicht, §2) | Node |
+| **Grenzfälle** (FR-014) | Grenzzeichen vertauscht oder Zweig nie geprüft | `bundesanteil` 1,0 → `{grenze: "<"}` (0,9 liefert noch eine Wurzel von 0,1937 %; der Zweig feuert ab ≈ 0,925); der «>»-Zweig ist über Voll-Belastung in-range testbar (§3.5) | Node |
 | **Moduswechsel Historie/Projektion** (FR-024/025) | Schale zeigt im falschen Modus die falsche Datenquelle | Datenintegrität automatisiert: HISTORIE 17 Stützjahre aufsteigend 1948–2025, Werte ≥ 0, 8 Meilensteine; das Umschalten selbst folgt dem validierten Prototypmuster (nur drei Kurvenkarten tauschen) und wird manuell geprüft (Abnahme-Checkliste) | Node (Daten) + manuell (DOM) |
 | **13. Rente** (FR-007, OQ-005) | Faktor doppelt oder fehlend | renteJahr(2026) = 33'258; ausgaben(2026) = 58'534,7 Mio | Node |
 | **Index-/MWST-Pfade** (FR-006/011) | Pfadformeln driften beim Umbau | mwst(t) = punkte × 4'842 × 1,025^(t−2026); rente(t) = 30'700 × Π(1 + 0,5·preis + 0,5·lohn) — je Jahr exakt | Node |
 | **Demografie-Hebel** (FR-002/003) | Altersverschiebung wirkt in falscher Richtung oder Rate | 65+(2065) wächst monoton in lebenserwartungPlus: LE+0 3,0 → LE+3 3,3 → LE+8 3,8 Mio | Node |
 | **Szenariowerte** (FR-018) | Tabellenwerte weichen von requirements ab | `szenarien` wörtlich gegen FR-018; Basis = STANDARD | Node |
+| **Szenario-Sprung** (FR-018) | Tab-Klick setzt falsche Regler oder rechnet mit abweichenden Werten nach | Szenario-Kennzahlen (Messung 29.11.2026, gemessen am Prototypkern HEAD 0a43320, unverändert seit 8709829; via `simuliere(params)`/`ausgleichssatz(params)`): Basis = Defaults — Erschöpfungsjahr 2040, nötiger Satz 13,5 %, Ausgleichssatz 10,762 %, Fonds Ende −703'299,8 Mio; Reformpaket — Erschöpfungsjahr 2059, nötiger Satz 12,9 %, Ausgleichssatz 9,850 %, Fonds Ende −200'155,9 Mio; Alterung verschärft — Erschöpfungsjahr 2038, nötiger Satz 15,2 %, Ausgleichssatz 11,559 %, Fonds Ende −888'760,9 Mio | Node |
 | **Artefakt** (NFR-001) | index.html enthält doch eine externe Referenz oder driftet von src/ | Offline-Scan (kein `http(s)://`, kein externes `src=`/`href=`/`@import`); Frische: Rebuild byte-identisch | Node |
 
 Bewusste Grenze: **keine Browser-Automatisierung** — kein Puppeteer/Playwright, weil Abhängigkeiten und Downloads dem Offline-Charakter des Projekts widersprechen und die DOM-Schale dünn und Prototyp-parity bleibt. Akzeptiertes Restrisiko: reine DOM-Fehler (Moduswechsel, Regler-Rendering) werden nur manuell gefangen; gemildert durch automatisierte Datenintegrität und die manuelle Abnahme-Checkliste.
