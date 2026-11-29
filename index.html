@@ -152,10 +152,13 @@
   <h2>Kennzahlen über den Horizont</h2>
   <div class="kennzahlen" id="kennzahlen"></div>
 
-  <!-- Stellschrauben: Gerüst aus Ticket 01. Die neun Regler (FR-016/017)
-       folgen in Ticket 03; bis dahin rechnet die Seite mit den Kern-Defaults. -->
+  <!-- Stellschrauben: die neun Reglerfelder (FR-016/017, Bereiche nach Tabelle 1)
+       baut src/anwendung.js in #regler; der Knopf stellt die Kern-Defaults her. -->
   <h2>Stellschrauben</h2>
   <div class="regler" id="regler"></div>
+  <div class="knopf-zeile">
+    <button class="knopf" id="reset" type="button">BSV-Basis zurücksetzen</button>
+  </div>
 
   <h2>Verlauf</h2>
   <div class="charts">
@@ -494,12 +497,13 @@ if (typeof module !== "undefined" && module.exports) {
 /* ============================================================================
    SCHALE — dünne Hülle, kennt den Kern nur über AHV_MODELL. Im Artefakt gilt
    die Skript-Reihenfolge Kern vor Schale (globales lexikalisches Binding).
-   Stand Ticket 02: Kennzahlen und die sechs Verlaufsdiagramme der Projektion
-   (Inline-SVG, BSV-Marker, Erschöpfungslinie, Fussnote). Die Seitenvorlage
-   trägt Karten und Legenden; diese Schale füllt die SVG-Flächen und den
-   Quellentext der Fussnote.
-   Ohne Regler (Ticket 03) rechnet die Seite mit den Kern-Defaults; andere
-   Hebelstände sind in der Konsole über AHV_MODELL.simuliere({…}) prüfbar.
+   Stand Ticket 03: Kennzahlen, die sechs Verlaufsdiagramme der Projektion
+   (Inline-SVG, BSV-Marker, Erschöpfungslinie, Fussnote) und die neun Regler
+   mit Live-Neuberechnung. Die Seitenvorlage trägt Karten, Legenden und den
+   Reset-Knopf; diese Schale baut die Reglerfelder in #regler, füllt die
+   SVG-Flächen und den Quellentext der Fussnote.
+   Reglerbereiche (FR-016, Tabelle 1) setzt allein die Schale durch: die
+   input-Elemente begrenzen den Wert, der Kern klampft nicht (NFR-003).
    Szenarien (04), Jahrestabelle (05) und Historie (06) folgen.
    ============================================================================ */
 (() => {
@@ -512,8 +516,8 @@ if (typeof module !== "undefined" && module.exports) {
   const satz = v => v * 100;
 
   const parameter = Object.assign({}, MODUL.standard);
-  const ergebnis = MODUL.simuliere(parameter);
-  const ausgleich = MODUL.ausgleichssatz(parameter);
+  let ergebnis;
+  let ausgleich;
 
   /* ---------------- Kennzahlen ---------------- */
   function kennzahl(titel, wert, zusatz, klasse) {
@@ -542,8 +546,6 @@ if (typeof module !== "undefined" && module.exports) {
       kennzahl("Ausgleichssatz", ausgleichWert, "konstanter Satz 2026–2065, Fonds Ende 2065 = Start") +
       kennzahl("Fonds Ende 2065", fondsWert, "Saldo 2065: " + fmt1.format(mrd(k.saldoEnde)) + " Mrd.", fondsKlasse);
   }
-
-  kennzahlenZeichnen();
 
   /* ---------------- Fussnote ----------------
      Quellentext allein aus dem Kern (FR-023): kein zweiter String in der Schale,
@@ -719,7 +721,120 @@ if (typeof module !== "undefined" && module.exports) {
     });
   }
 
-  chartsZeichnen();
+  /* ---------------- Regler (FR-016, FR-017) ----------------
+     Nur Darstellung: die Werte gehören dem Kern (NFR-002). Reglerwert =
+     Modellwert × faktor; Bereich und Schrittweite sind Tabelle 1 und damit
+     die einzige Stelle, die FR-016 durchsetzt. */
+  const REGLER = [
+    {
+      key: "beitragssatz", label: "Lohnbeitragssatz AN+AG", faktor: 1000,
+      min: 60, max: 140, step: 1,
+      anzeige: v => fmt1.format(v * 100) + " %",
+      spanne: ["6 %", "14 %"]
+    },
+    {
+      key: "mwstPunkte", label: "MWST-Anteil", faktor: 10,
+      min: 0, max: 30, step: 1,
+      anzeige: v => fmt1.format(v) + " Prozentpunkte",
+      spanne: ["0", "3 Punkte"]
+    },
+    {
+      key: "bundesanteil", label: "Bundesbeitrag", faktor: 1000,
+      min: 0, max: 400, step: 5,
+      anzeige: v => fmt1.format(v * 100) + " % der Ausgaben",
+      spanne: ["0 %", "40 %"]
+    },
+    {
+      key: "rendite", label: "Fondsrendite", faktor: 1000,
+      min: -20, max: 60, step: 1,
+      anzeige: v => fmt1.format(v * 100) + " % p.a.",
+      spanne: ["−2 %", "6 %"]
+    },
+    {
+      key: "migration", label: "Nettowanderung", faktor: 0.001,
+      min: 0, max: 150, step: 5,
+      anzeige: v => fmt0.format(v) + " Personen p.a.",
+      spanne: ["0", "150'000"]
+    },
+    {
+      key: "lebenserwartungPlus", label: "Lebenserwartung bis 2065", faktor: 2,
+      min: 0, max: 16, step: 1,
+      anzeige: v => "+" + fmt1.format(v) + " Jahre",
+      spanne: ["+0", "+8 Jahre"]
+    },
+    {
+      key: "lohnwachstum", label: "Lohnwachstum", faktor: 1000,
+      min: 0, max: 40, step: 1,
+      anzeige: v => fmt1.format(v * 100) + " % p.a.",
+      spanne: ["0 %", "4 %"]
+    },
+    {
+      key: "preisindex", label: "Teuerung", faktor: 1000,
+      min: 0, max: 30, step: 1,
+      anzeige: v => fmt1.format(v * 100) + " % p.a.",
+      spanne: ["0 %", "3 %"]
+    },
+    {
+      key: "geburten", label: "Geburten", faktor: 0.001,
+      min: 50, max: 120, step: 1,
+      anzeige: v => fmt0.format(v) + " Kinder p.a.",
+      spanne: ["50'000", "120'000"]
+    }
+  ];
+
+  const reglerBox = document.getElementById("regler");
+  const reglerFelder = new Map();
+
+  REGLER.forEach(r => {
+    const feld = document.createElement("div");
+    feld.className = "regler-feld";
+    feld.innerHTML =
+      '<label for="r-' + r.key + '"><span>' + r.label + '</span>' +
+      '<span class="wert" id="w-' + r.key + '"></span></label>' +
+      '<input type="range" id="r-' + r.key + '" min="' + r.min + '" max="' + r.max + '" step="' + r.step + '">' +
+      '<div class="spanne"><span>' + r.spanne[0] + '</span><span>' + r.spanne[1] + '</span></div>';
+    reglerBox.appendChild(feld);
+
+    const input = feld.querySelector("input");
+    reglerFelder.set(r.key, input);
+    input.addEventListener("input", () => {
+      parameter[r.key] = parseFloat(input.value) / r.faktor;
+      reglerBeschriften(r);
+      neuRechnen();
+    });
+  });
+
+  function reglerBeschriften(r) {
+    document.getElementById("w-" + r.key).textContent = r.anzeige(parameter[r.key]);
+  }
+
+  /* Reglerstellungen aus dem Parameterobjekt — nach Start und nach dem Reset. */
+  function reglerSetzen() {
+    REGLER.forEach(r => {
+      reglerFelder.get(r.key).value = String(Math.round(parameter[r.key] * r.faktor));
+      reglerBeschriften(r);
+    });
+  }
+
+  /* Ein Rechenweg für Start, Reglerbewegung und Reset (FR-019): Kennzahlen und
+     alle sechs Diagramme folgen dem Parameterobjekt, ohne Seitenneuladen. */
+  function neuRechnen() {
+    ergebnis = MODUL.simuliere(parameter);
+    ausgleich = MODUL.ausgleichssatz(parameter);
+    kennzahlenZeichnen();
+    chartsZeichnen();
+  }
+
+  /* Reset auf die Kern-Defaults (C-002, Tabelle 1): Standardobjekt des Kerns
+     ist die einzige Quelle der Ausgangswerte. */
+  document.getElementById("reset").addEventListener("click", () => {
+    Object.assign(parameter, MODUL.standard);
+    reglerSetzen();
+    neuRechnen();
+  });
+
+  reglerSetzen();
+  neuRechnen();
 })();
 </script>
 </body>

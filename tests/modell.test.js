@@ -229,3 +229,73 @@ test("T01-12 Kennzahlen-Feldset, Karten-Orakel und Fonds-Rekursion (FR-009, FR-0
   assert.ok(Math.abs(kennzahlen.fondsEnde - (-703299.8)) <= 0.1,
     `kartenFondsEnde = ${kennzahlen.fondsEnde}, Orakel −703'299,8 Mio`);
 });
+
+/* T03-1 prüft die Verkabelung der neun Schalen-Regler: jeder Hebelwert muss im
+   Kern ankommen und das Ergebnis bewegen. Die Schale selbst bleibt manuell
+   (M03-1…M03-3, design.md §5). */
+const HEBEL = [
+  ["beitragssatz", 0.094],
+  ["mwstPunkte", 1.5],
+  ["bundesanteil", 0.25],
+  ["rendite", 0.04],
+  ["migration", 150000],
+  ["lebenserwartungPlus", 5],
+  ["lohnwachstum", 0.025],
+  ["preisindex", 0.02],
+  ["geburten", 100000]
+];
+
+const nurHebel = (key, wert) =>
+  MODELL.simuliere(Object.assign({}, MODELL.standard, { [key]: wert }));
+
+/* Felder, die sich zwischen zwei Läufen in irgendeinem Jahr unterscheiden. */
+const geaenderteFelder = (links, rechts) => {
+  const felder = new Set();
+  links.jahre.forEach((j, i) => {
+    for (const feld of Object.keys(j)) {
+      if (j[feld] !== rechts.jahre[i][feld]) felder.add(feld);
+    }
+  });
+  return felder;
+};
+
+test("T03-1 Hebel-Wirksamkeit und Orthogonalität der neun Regler (FR-016, FR-017, NFR-003)", () => {
+  const basis = MODELL.simuliere({});
+
+  // (a) Jeder Hebel allein bewegt mindestens ein Jahresfeld: der Schlüssel ist
+  // im Kern verdrahtet und wird nicht still ignoriert.
+  for (const [key, wert] of HEBEL) {
+    const geaendert = geaenderteFelder(basis, nurHebel(key, wert));
+    assert.ok(geaendert.size > 0,
+      `${key} = ${wert} ändert kein Jahresfeld — Hebel nicht verdrahtet?`);
+  }
+
+  // (b) Teuerung wirkt nur über den Rentenindex (FR-017): renteJahr ab 2027,
+  // die Lohnmasse bleibt unberührt.
+  const teuerung = nurHebel("preisindex", 0.02);
+  assert.equal(jahr(teuerung.jahre, 2026).renteJahr, jahr(basis.jahre, 2026).renteJahr,
+    "Teuerung wirkt auf die Rente erst ab 2027");
+  assert.notEqual(jahr(teuerung.jahre, 2027).renteJahr, jahr(basis.jahre, 2027).renteJahr,
+    "Teuerung muss den Rentenindex ab 2027 bewegen");
+  for (let i = 0; i < basis.jahre.length; i++) {
+    assert.equal(teuerung.jahre[i].lohnmasse, basis.jahre[i].lohnmasse,
+      `${basis.jahre[i].jahr}: Teuerung darf die Lohnmasse nicht bewegen`);
+  }
+
+  // (c) Geburten wirken allein auf die Bevölkerungsfortschreibung (FR-017): die
+  // 2026 Geborenen erreichen 2042 das Erwerbsalter, früher ändert sich nichts;
+  // der Rentenindex bleibt unberührt.
+  const geburten = nurHebel("geburten", 100000);
+  const bis2041 = basis.jahre.slice(0, 16); // 2026–2041
+  const geburtenBis2041 = geburten.jahre.slice(0, 16);
+  assert.equal(geaenderteFelder({ jahre: bis2041 }, { jahre: geburtenBis2041 }).size, 0,
+    "Geburten wirken nicht vor dem Erwerbsalter (2026–2041)");
+  assert.ok(geaenderteFelder(basis, geburten).has("erwerbstaetige"),
+    "Geburten müssen die Erwerbstätigen ab 2042 bewegen");
+  assert.ok(geaenderteFelder(basis, geburten).has("bevoelkerung2064"),
+    "Geburten müssen die Bevölkerung 20–64 ab 2042 bewegen");
+  for (let i = 0; i < basis.jahre.length; i++) {
+    assert.equal(geburten.jahre[i].renteJahr, basis.jahre[i].renteJahr,
+      `${basis.jahre[i].jahr}: Geburten dürfen den Rentenindex nicht bewegen`);
+  }
+});

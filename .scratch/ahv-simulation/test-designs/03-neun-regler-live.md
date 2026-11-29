@@ -8,7 +8,7 @@
 **T03-1 Hebel-Wirksamkeit und Orthogonalität** (Kern, `unit`)
 - Zweck: jeder der neun Regler ist in den Kern verdrahtet und verändert das Ergebnis — und Teuerung/Geburten wirken getrennt (FR-017).
 - Eingabe: neun Aufrufe `simuliere({...STANDARD, key: <abweichender Wert>})`, je Hebel einer: `beitragssatz` 0,094; `mwstPunkte` 1,5; `bundesanteil` 0,25; `rendite` 0,04; `migration` 150'000; `lebenserwartungPlus` 5; `lohnwachstum` 0,025; `preisindex` 0,02; `geburten` 100'000.
-- Erwartet: jeder Aufruf unterscheidet sich von `simuliere({})` in mindestens einem `jahre`-Feld (2026–2065). Orthogonalität: nur-`preisindex`-Aufruf ändert `renteJahr` (ab 2027), nicht `lohnmasse`; nur-`geburten`-Aufruf ändert `erwerbstaetige`/`bevoelkerung*` (wirkksam ab ~2041, Geburten 2026 werden 2041 15), nicht `renteJahr`.
+- Erwartet: jeder Aufruf unterscheidet sich von `simuliere({})` in mindestens einem `jahre`-Feld (2026–2065). Orthogonalität: nur-`preisindex`-Aufruf ändert `renteJahr` (ab 2027), nicht `lohnmasse`; nur-`geburten`-Aufruf ändert `erwerbstaetige`/`bevoelkerung*` (wirksam ab 2042 — Geburten des Jahres 2026 erscheinen erst im Jahresschritt als Kohorte 0 ab 2027 und erreichen Alter 15 mit 2042), nicht `renteJahr`.
 - Deckt: FR-016, FR-017, indirekt FR-002/003/005/006/011.
 - Grenz-/Zweig: ja — alle neun Schläge sind Reglerwerte innerhalb der Tabelle 1, Geburten trifft den Spät-Horizont-Zweig (Wirkung erst gegen 2065).
 - Nutzen-Retest: fällt, wenn ein Regler-Schlüssel im Kern nicht verdrahtet ist (revertiert oder halb eingebaut) — genau der Zweck dieses Falls. Neu ergänzt gegenüber dem Prototyp-Testbestand, weil die Verkabelung der Schalen-Eingaben sonst nur manuell auffiele.
