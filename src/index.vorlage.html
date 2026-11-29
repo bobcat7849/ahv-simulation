@@ -20,55 +20,64 @@
 
   <!-- Geführte Szenarien (FR-018): die Tabs baut src/anwendung.js aus den
        Kern-Szenarien; die Erklärtexte zu jedem Tab stehen in der Schale. -->
-  <h2>Geführte Szenarien</h2>
-  <div class="tabs" id="tabs"></div>
-  <div class="szenario-text" id="szenarioText"></div>
+  <h2 class="nur-projektion">Geführte Szenarien</h2>
+  <div class="tabs nur-projektion" id="tabs"></div>
+  <div class="szenario-text nur-projektion" id="szenarioText"></div>
 
-  <h2>Kennzahlen über den Horizont</h2>
-  <div class="kennzahlen" id="kennzahlen"></div>
+  <h2 class="nur-projektion">Kennzahlen über den Horizont</h2>
+  <div class="kennzahlen nur-projektion" id="kennzahlen"></div>
 
   <!-- Stellschrauben: die neun Reglerfelder (FR-016/017, Bereiche nach Tabelle 1)
        baut src/anwendung.js in #regler; der Knopf stellt die Kern-Defaults her. -->
-  <h2>Stellschrauben</h2>
-  <div class="regler" id="regler"></div>
-  <div class="knopf-zeile">
+  <h2 class="nur-projektion">Stellschrauben</h2>
+  <div class="regler nur-projektion" id="regler"></div>
+  <div class="knopf-zeile nur-projektion">
     <button class="knopf" id="reset" type="button">BSV-Basis zurücksetzen</button>
     <span class="hinweis" id="hinweis"></span>
   </div>
 
   <h2>Verlauf</h2>
+  <!-- Umschalter Historie / Projektion (FR-024): der Modus tauscht nur die drei
+       Kurvenkarten; alle übrigen Projektionsblöcke tragen nur-projektion. -->
+  <div class="tabs umschalter" id="modusTabs" role="group" aria-label="Zeitraum">
+    <button type="button" class="tab" data-modus="historie" aria-pressed="false">Historie 1948–2025</button>
+    <button type="button" class="tab aktiv" data-modus="projektion" aria-pressed="true">Projektion 2026–2065</button>
+  </div>
   <div class="charts">
     <div class="karte">
       <h3>Fondsstand</h3>
       <div class="untertitel">Ausgleichsfonds der AHV, Mrd. Franken, Stand Ende Jahr</div>
-      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Fondsstand</span><span><i class="kreis" style="background:#a8412c"></i>BSV 2026–2035</span><span><i class="kreis" style="border:1.5px solid #a8412c"></i>BSV 2040 (stark gerundet, trendbrechend)</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
+      <div class="legende nur-projektion"><span><i class="punkt" style="background:var(--akzent)"></i>Fondsstand</span><span><i class="kreis" style="background:#a8412c"></i>BSV 2026–2035</span><span><i class="kreis" style="border:1.5px solid #a8412c"></i>BSV 2040 (stark gerundet, trendbrechend)</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
+      <div class="legende nur-historie"><span><i class="punkt" style="background:var(--akzent)"></i>Fondsstand, 17 Stützjahre</span><span><i class="punkt" style="background:#b8b2a7"></i>Meilenstein</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
       <div id="chartFonds"></div>
     </div>
     <div class="karte">
       <h3>Ausgaben</h3>
       <div class="untertitel">Ausgaben der AHV, Mrd. Franken</div>
-      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Ausgaben</span><span><i class="kreis" style="background:#a8412c"></i>BSV 2026–2035</span><span><i class="kreis" style="border:1.5px solid #a8412c"></i>BSV 2040 (stark gerundet, trendbrechend)</span></div>
+      <div class="legende nur-projektion"><span><i class="punkt" style="background:var(--akzent)"></i>Ausgaben</span><span><i class="kreis" style="background:#a8412c"></i>BSV 2026–2035</span><span><i class="kreis" style="border:1.5px solid #a8412c"></i>BSV 2040 (stark gerundet, trendbrechend)</span></div>
+      <div class="legende nur-historie"><span><i class="punkt" style="background:var(--akzent)"></i>Ausgaben, 17 Stützjahre</span><span><i class="punkt" style="background:#b8b2a7"></i>Meilenstein</span></div>
       <div id="chartAusgaben"></div>
     </div>
     <div class="karte">
       <h3>Einnahmen</h3>
       <div class="untertitel">Beiträge, MWST, Bund und Fondsertrag, Mrd. Franken</div>
-      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Einnahmen</span><span><i class="kreis" style="background:#a8412c"></i>BSV 2026–2035</span><span><i class="kreis" style="border:1.5px solid #a8412c"></i>BSV 2040 (stark gerundet, trendbrechend)</span></div>
+      <div class="legende nur-projektion"><span><i class="punkt" style="background:var(--akzent)"></i>Einnahmen</span><span><i class="kreis" style="background:#a8412c"></i>BSV 2026–2035</span><span><i class="kreis" style="border:1.5px solid #a8412c"></i>BSV 2040 (stark gerundet, trendbrechend)</span></div>
+      <div class="legende nur-historie"><span><i class="punkt" style="background:var(--akzent)"></i>Einnahmen, 17 Stützjahre</span><span><i class="punkt" style="background:#b8b2a7"></i>Meilenstein</span></div>
       <div id="chartEinnahmen"></div>
     </div>
-    <div class="karte">
+    <div class="karte nur-projektion">
       <h3>Jahressaldo</h3>
       <div class="untertitel">Einnahmen minus Ausgaben, Mrd. Franken</div>
       <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Saldo</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
       <div id="chartSaldo"></div>
     </div>
-    <div class="karte">
+    <div class="karte nur-projektion">
       <h3>Finanzierungsnötiger Beitragssatz</h3>
       <div class="untertitel">Prozent der Lohnmasse, mit gewähltem Satz verglichen</div>
       <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Nötiger Satz</span><span><i class="punkt" style="background:var(--tinte)"></i>Gewählter Satz</span></div>
       <div id="chartSatz"></div>
     </div>
-    <div class="karte">
+    <div class="karte nur-projektion">
       <h3>Bevölkerung nach Alter</h3>
       <div class="untertitel">Millionen Personen, 20–64 im Erwerbsalter und 65+</div>
       <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>65+</span><span><i class="punkt" style="background:var(--tinte)"></i>20–64</span></div>
@@ -78,7 +87,11 @@
   <!-- Quellentext aus dem Kern: src/anwendung.js setzt #bsvQuelle beim Start
        auf bsvReferenz.quelle. So zieht ein Re-Ankern des Kerns die Fussnote
        mit; der 2040-Hinweis bleibt Erklärtext der Schale. -->
-  <p class="fussnote">Referenzpunkte: <span id="bsvQuelle"></span>. Der BSV-Punkt 2040 ist stark gerundet und trendbrechend (Wachstumsbruch 2035→2040); Abweichungen dort sind erwartbar.</p>
+  <p class="fussnote nur-projektion">Referenzpunkte: <span id="bsvQuelle"></span>. Der BSV-Punkt 2040 ist stark gerundet und trendbrechend (Wachstumsbruch 2035→2040); Abweichungen dort sind erwartbar.</p>
+  <!-- Historie-Fussnoten (FR-025): Quellen-/Definitionshinweis und der
+       «Warum»-Erklärsatz aus dem Prototyp; reine Anzeige. -->
+  <p class="fussnote nur-historie">Amtliche Reihe BFS/BSV T 13.04.01.01; Fonds = Kapitalkonto, ab 2011 inkl. IV-Darlehen (~10,3 Mrd) — deshalb liegt die Modell-Referenz 2026 (60,4 Mrd) auf derselben Definition.</p>
+  <p class="fussnote nur-historie">Warum liegt heute so viel im Fonds? Jahrzehnte der Umlageüberschüsse, der Golderlös 2007, STAF 2020 und die AHV-21-MWST — der Fonds ist Puffer (seit 1990: 80–113 % einer Jahresausgabe), nie Sparkapital. Ab 2026 kippt die Rechnung ins Minus (13. Rente, Alterung).</p>
 
   <!-- Jahrestabelle (FR-021, FR-010): der Kopf ist Seitentext, die Zeilen
        schreibt src/anwendung.js nach jedem Rechenlauf in #tabellenKörper. -->

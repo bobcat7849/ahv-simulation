@@ -1,16 +1,16 @@
 /* ============================================================================
    SCHALE — dünne Hülle, kennt den Kern nur über AHV_MODELL. Im Artefakt gilt
    die Skript-Reihenfolge Kern vor Schale (globales lexikalisches Binding).
-   Stand Ticket 05: Kennzahlen, die sechs Verlaufsdiagramme der Projektion
-   (Inline-SVG, BSV-Marker, Erschöpfungslinie, Fussnote), die neun Regler
-   mit Live-Neuberechnung, die drei geführten Szenarien (FR-018) und die
-   Jahrestabelle (FR-021). Die Seitenvorlage trägt Karten, Legenden,
-   Szenario-Bühne, Tabellenkopf, Formelblock und den Reset-Knopf; diese
-   Schale baut Reglerfelder, Szenario-Tabs und Tabellenzeilen, füllt die
+   Stand Ticket 06: Kennzahlen, die sechs Verlaufsdiagramme der Projektion
+   (Inline-SVG, BSV-Marker, Erschöpfungslinie, Fussnote), der Umschalter
+   Historie/Projektion mit der amtlichen Reihe 1948–2025 samt Meilensteinen,
+   die neun Regler mit Live-Neuberechnung, die drei geführten Szenarien
+   (FR-018) und die Jahrestabelle (FR-021). Die Seitenvorlage trägt Karten,
+   Legenden, Szenario-Bühne, Tabellenkopf, Formelblock und den Reset-Knopf;
+   diese Schale baut Reglerfelder, Szenario-Tabs und Tabellenzeilen, füllt die
    SVG-Flächen und den Quellentext der Fussnote.
    Reglerbereiche (FR-016, Tabelle 1) setzt allein die Schale durch: die
    input-Elemente begrenzen den Wert, der Kern klampft nicht (NFR-003).
-   Die Historie (06) folgt.
    ============================================================================ */
 (() => {
   "use strict";
@@ -25,6 +25,7 @@
   let aktivesSzenario = MODUL.szenarien[0].id;
   let ergebnis;
   let ausgleich;
+  let modus = "projektion";
 
   /* ---------------- Kennzahlen ---------------- */
   function kennzahl(titel, wert, zusatz, klasse) {
@@ -64,29 +65,71 @@
   /* ---------------- Charts (Inline-SVG, kein Fremdcode) ----------------
      Geometrie 1:1 aus dem Prototyp. Der BSV-Block ist spec-geforderte
      Neuentwicklung: 2040 offen gezeichnet plus Tooltip (FR-023); BSV-Punkte
-     bleiben reine Anzeige (FR-022), nie Modellinput. Die Historie-Zweige
-     folgen in Ticket 06. */
+     bleiben reine Anzeige (FR-022), nie Modellinput. Die Historie läuft über
+     denselben Zeichenweg, nur mit eigener Datenquelle und Achse (FR-025). */
   const BREITE = 560;
   const HOEHE = 210;
   const RAND_L = 52;
   const RAND_R = 14;
   const RAND_O = 16;
   const RAND_U = 28;
-  const AKZENT_FARBE = "#2f6f68";
-  const BSV_FARBE = "#a8412c";
-  const LEISE_FARBE = "#8a8479";
+
+  /* Eine Farbtabelle für alle SVG-Literale; der 2040-Punkt hat seine eigene,
+     benannte Sonderrolle (stark gerundet, trendbrechend — FR-023, OQ-003). */
+  const FARBEN = {
+    akzent: "#2f6f68",
+    tinte: "#232019",
+    leise: "#8a8479",
+    bsv: "#a8412c",
+    raster: "#eceae5",
+    nullLinie: "#b8b2a7",
+    meilenstein: "#b8b2a7",
+    grund: "#faf8f5"
+  };
+  const BSV_SONDERJAHR = 2040;
+  const MEILENSTEIN_SCHRIFT = 9.5;
+  const MEILENSTEIN_ZEILE = 12;
 
   /* BSV-Punkte als Mrd. je Kennzahl, für die gemeinsame X-Achse des Modells. */
   const bsvReihe = feld => Object.entries(MODUL.bsvReferenz.punkte)
     .map(([jahr, p]) => ({ jahr: Number(jahr), wert: mrd(p[feld]) }));
 
+  /* Grobe Textbreite in SVG-Einheiten — reicht, um Meilenstein-Labels
+     kollisionsfrei auf Zeilen zu verteilen. */
+  const textBreite = text => text.length * MEILENSTEIN_SCHRIFT * 0.56;
+
+  /* Gerades Label-Layout: waagrechte Labels in Zeilen über dem Raster. Jede
+     Zeile nimmt ein Label nur auf, wenn links genug Platz bleibt; Labels am
+     Rand werden in den Zeichenbereich geschoben. */
+  function meilensteinLayout(meilensteine, xs) {
+    const belegt = [];
+    return meilensteine.map(m => {
+      const halb = textBreite(m.label) / 2;
+      const x = xs(m.jahr);
+      const mitte = Math.max(halb + 4, Math.min(BREITE - 4 - halb, x));
+      let zeile = belegt.findIndex(rechts => mitte - halb > rechts + 6);
+      if (zeile === -1) zeile = belegt.length;
+      belegt[zeile] = mitte + halb;
+      return { jahr: m.jahr, label: m.label, text: m.text, x: x, mitte: mitte, zeile: zeile };
+    });
+  }
+
+  /* Ein Zeichenweg für beide Modi. cfg.jahre sind die Jahre der Datenpunkte,
+     cfg.xVon/xBis die Achsengrenzen (Historie endet erst 2026, damit der
+     Meilenstein «13. Rente» am rechten Rand sitzt). */
   function zeichneChart(zielId, cfg) {
     const jahre = cfg.jahre;
-    const jahrVon = jahre[0];
-    const jahrBis = jahre[jahre.length - 1];
+    const jahrVon = cfg.xVon !== undefined ? cfg.xVon : jahre[0];
+    const jahrBis = cfg.xBis !== undefined ? cfg.xBis : jahre[jahre.length - 1];
     const xs = j => RAND_L + (j - jahrVon) / (jahrBis - jahrVon) * (BREITE - RAND_L - RAND_R);
-    const oben = RAND_O;
-    const unten = HOEHE - RAND_U;
+
+    // Meilensteine bekommen einen eigenen Label-Streifen über dem Raster.
+    const marken = cfg.meilensteine ? meilensteinLayout(cfg.meilensteine, xs) : [];
+    const zeilen = marken.reduce((n, m) => Math.max(n, m.zeile + 1), 0);
+    const streifen = zeilen ? zeilen * MEILENSTEIN_ZEILE + 6 : 0;
+    const hoehe = HOEHE + streifen;
+    const oben = RAND_O + streifen;
+    const unten = hoehe - RAND_U;
 
     const alle = [];
     cfg.serien.forEach(s => s.punkte.forEach(v => alle.push(v)));
@@ -98,28 +141,44 @@
     min -= spanne * 0.10;
     max += spanne * 0.10;
     if (cfg.nullLinie) min = Math.min(min, 0);
+    if (cfg.minNull) min = Math.max(min, 0);
     const ys = v => oben + (max - v) / (max - min) * (unten - oben);
 
-    let svg = '<svg viewBox="0 0 ' + BREITE + ' ' + HOEHE + '" role="img" aria-label="' + cfg.titel + '">';
+    let svg = '<svg viewBox="0 0 ' + BREITE + ' ' + hoehe + '" role="img" aria-label="' + cfg.titel + '">';
 
     // Y-Gitter mit Beschriftung
     for (let i = 0; i <= 4; i++) {
       const wert = min + (max - min) * i / 4;
       const y = ys(wert);
-      svg += '<line x1="' + RAND_L + '" y1="' + y.toFixed(1) + '" x2="' + (BREITE - RAND_R) + '" y2="' + y.toFixed(1) + '" stroke="#eceae5" stroke-width="1"/>';
-      svg += '<text x="' + (RAND_L - 8) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="' + LEISE_FARBE + '">' + cfg.yLabel(wert) + '</text>';
+      svg += '<line x1="' + RAND_L + '" y1="' + y.toFixed(1) + '" x2="' + (BREITE - RAND_R) + '" y2="' + y.toFixed(1) + '" stroke="' + FARBEN.raster + '" stroke-width="1"/>';
+      svg += '<text x="' + (RAND_L - 8) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="' + FARBEN.leise + '">' + cfg.yLabel(wert) + '</text>';
     }
 
     // X-Beschriftung
     cfg.xTicks.forEach(j => {
-      svg += '<text x="' + xs(j).toFixed(1) + '" y="' + (HOEHE - 8) + '" text-anchor="middle" font-size="10" fill="' + LEISE_FARBE + '">' + j + '</text>';
+      svg += '<text x="' + xs(j).toFixed(1) + '" y="' + (hoehe - 8) + '" text-anchor="middle" font-size="10" fill="' + FARBEN.leise + '">' + j + '</text>';
     });
 
     // Null-Linie
     if (cfg.nullLinie) {
       const y0 = ys(0);
-      svg += '<line x1="' + RAND_L + '" y1="' + y0.toFixed(1) + '" x2="' + (BREITE - RAND_R) + '" y2="' + y0.toFixed(1) + '" stroke="#b8b2a7" stroke-width="1" stroke-dasharray="3 3"/>';
+      svg += '<line x1="' + RAND_L + '" y1="' + y0.toFixed(1) + '" x2="' + (BREITE - RAND_R) + '" y2="' + y0.toFixed(1) + '" stroke="' + FARBEN.nullLinie + '" stroke-width="1" stroke-dasharray="3 3"/>';
     }
+
+    // Meilensteine: vertikale Linien im Raster, Kurzlabel im Streifen darüber
+    marken.forEach(m => {
+      const grundlinie = RAND_O + 9 + m.zeile * MEILENSTEIN_ZEILE;
+      const steg = grundlinie + 4;
+      svg += '<g><title>' + m.text + '</title>';
+      svg += '<line x1="' + m.x.toFixed(1) + '" y1="' + oben.toFixed(1) + '" x2="' + m.x.toFixed(1) + '" y2="' + unten.toFixed(1) + '" stroke="' + FARBEN.meilenstein + '" stroke-width="1" stroke-dasharray="2 3"/>';
+      svg += '<circle cx="' + m.x.toFixed(1) + '" cy="' + oben.toFixed(1) + '" r="2" fill="' + FARBEN.meilenstein + '"/>';
+      svg += '<text x="' + m.mitte.toFixed(1) + '" y="' + grundlinie.toFixed(1) + '" text-anchor="middle" font-size="' + MEILENSTEIN_SCHRIFT + '" fill="' + FARBEN.leise + '">' + m.label + '</text>';
+      if (Math.abs(m.mitte - m.x) > 1) {
+        // versetztes Label: kurzer Steg zurück auf die Linie
+        svg += '<line x1="' + m.mitte.toFixed(1) + '" y1="' + (steg + 2) + '" x2="' + m.x.toFixed(1) + '" y2="' + (steg + 2) + '" stroke="' + FARBEN.meilenstein + '" stroke-width="1"/>';
+      }
+      svg += '</g>';
+    });
 
     // Datenreihen
     cfg.serien.forEach(s => {
@@ -128,18 +187,23 @@
         (s.gestrichelt ? ' stroke-dasharray="5 3"' : "") + ' stroke-linejoin="round" stroke-linecap="round"/>';
     });
 
+    // Hinweiszeile im Raster (Historie: Nominalwerte)
+    if (cfg.hinweis) {
+      svg += '<text x="' + (RAND_L + 2) + '" y="' + (oben + 11) + '" font-size="9.5" fill="' + FARBEN.leise + '">' + cfg.hinweis + '</text>';
+    }
+
     // BSV-Referenzpunkte: reine Anzeige, eigene Farbe, nicht Teil der Modellkurve.
     // 2040 ist stark gerundet und trendbrechend (FR-023, OQ-003) und deshalb offen.
     if (cfg.referenz) {
       cfg.referenz.forEach(r => {
         const x = xs(r.jahr);
         const y = ys(r.wert);
-        const gerundet = r.jahr === 2040;
+        const gerundet = r.jahr === BSV_SONDERJAHR;
         svg += '<g><title>' + (gerundet
           ? "BSV " + r.jahr + ": stark gerundet, trendbrechend"
           : "BSV " + r.jahr) + '</title>';
         svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.2" fill="' +
-          (gerundet ? "#faf8f5" : BSV_FARBE) + '" stroke="' + (gerundet ? BSV_FARBE : "#faf8f5") +
+          (gerundet ? FARBEN.grund : FARBEN.bsv) + '" stroke="' + (gerundet ? FARBEN.bsv : FARBEN.grund) +
           '" stroke-width="1"/></g>';
       });
     }
@@ -148,9 +212,9 @@
     if (cfg.markerJahr) {
       const x = xs(cfg.markerJahr);
       const y0 = ys(0);
-      svg += '<line x1="' + x.toFixed(1) + '" y1="' + oben + '" x2="' + x.toFixed(1) + '" y2="' + unten + '" stroke="#2f6f68" stroke-width="1" stroke-dasharray="2 3" opacity="0.65"/>';
-      svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y0.toFixed(1) + '" r="2.6" fill="#2f6f68"/>';
-      svg += '<text x="' + (x + 5).toFixed(1) + '" y="' + (oben + 8) + '" font-size="10" fill="#2f6f68">' + cfg.markerJahr + '</text>';
+      svg += '<line x1="' + x.toFixed(1) + '" y1="' + oben + '" x2="' + x.toFixed(1) + '" y2="' + unten + '" stroke="' + FARBEN.akzent + '" stroke-width="1" stroke-dasharray="2 3" opacity="0.65"/>';
+      svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y0.toFixed(1) + '" r="2.6" fill="' + FARBEN.akzent + '"/>';
+      svg += '<text x="' + (x + 5).toFixed(1) + '" y="' + (oben + 8) + '" font-size="10" fill="' + FARBEN.akzent + '">' + cfg.markerJahr + '</text>';
     }
 
     svg += '</svg>';
@@ -158,6 +222,8 @@
   }
 
   function chartsZeichnen() {
+    if (modus === "historie") { historieCharts(); return; }
+
     const jahre = ergebnis.jahre;
     const k = ergebnis.kennzahlen;
     const achsenJahre = jahre.map(j => j.jahr);
@@ -170,7 +236,7 @@
       nullLinie: true,
       markerJahr: k.erschöpfungsJahr,
       yLabel: v => fmt0.format(v),
-      serien: [{ farbe: AKZENT_FARBE, punkte: jahre.map(j => mrd(j.fonds)) }],
+      serien: [{ farbe: FARBEN.akzent, punkte: jahre.map(j => mrd(j.fonds)) }],
       referenz: bsvReihe("fonds")
     });
 
@@ -180,7 +246,7 @@
       xTicks: xTicks,
       nullLinie: false,
       yLabel: v => fmt0.format(v),
-      serien: [{ farbe: AKZENT_FARBE, punkte: jahre.map(j => mrd(j.ausgaben)) }],
+      serien: [{ farbe: FARBEN.akzent, punkte: jahre.map(j => mrd(j.ausgaben)) }],
       referenz: bsvReihe("ausgaben")
     });
 
@@ -190,7 +256,7 @@
       xTicks: xTicks,
       nullLinie: false,
       yLabel: v => fmt0.format(v),
-      serien: [{ farbe: AKZENT_FARBE, punkte: jahre.map(j => mrd(j.einnahmen)) }],
+      serien: [{ farbe: FARBEN.akzent, punkte: jahre.map(j => mrd(j.einnahmen)) }],
       referenz: bsvReihe("einnahmen")
     });
 
@@ -200,7 +266,7 @@
       xTicks: xTicks,
       nullLinie: true,
       yLabel: v => fmt0.format(v),
-      serien: [{ farbe: AKZENT_FARBE, punkte: jahre.map(j => mrd(j.saldo)) }]
+      serien: [{ farbe: FARBEN.akzent, punkte: jahre.map(j => mrd(j.saldo)) }]
     });
 
     zeichneChart("chartSatz", {
@@ -210,8 +276,8 @@
       nullLinie: false,
       yLabel: v => fmt0.format(v) + " %",
       serien: [
-        { farbe: AKZENT_FARBE, punkte: jahre.map(j => satz(j.noetigerSatz)) },
-        { farbe: "#232019", gestrichelt: true, punkte: jahre.map(() => satz(parameter.beitragssatz)) }
+        { farbe: FARBEN.akzent, punkte: jahre.map(j => satz(j.noetigerSatz)) },
+        { farbe: FARBEN.tinte, gestrichelt: true, punkte: jahre.map(() => satz(parameter.beitragssatz)) }
       ]
     });
 
@@ -222,11 +288,71 @@
       nullLinie: false,
       yLabel: v => fmt1.format(v),
       serien: [
-        { farbe: AKZENT_FARBE, punkte: jahre.map(j => j.bevoelkerung65plus / 1e6) },
-        { farbe: "#232019", gestrichelt: true, punkte: jahre.map(j => j.bevoelkerung2064 / 1e6) }
+        { farbe: FARBEN.akzent, punkte: jahre.map(j => j.bevoelkerung65plus / 1e6) },
+        { farbe: FARBEN.tinte, gestrichelt: true, punkte: jahre.map(j => j.bevoelkerung2064 / 1e6) }
       ]
     });
   }
+
+  /* Historie: dieselben drei Karten und derselbe Zeichenweg, nur mit der
+     amtlichen Reihe als Datenquelle und der Achse 1948–2026. Reine Anzeige —
+     weder Regler, Szenario noch Reset können diese Werte verändern (FR-024/025). */
+  function historieCharts() {
+    const h = MODUL.historie;
+    const jahre = h.reihe.map(p => p.jahr);
+    const gemeinsam = {
+      jahre: jahre,
+      xVon: 1948,
+      xBis: 2026,
+      xTicks: [1950, 1970, 1990, 2010, 2025],
+      meilensteine: h.meilensteine,
+      hinweis: "Nominalwerte — keine Inflationsbereinigung",
+      minNull: true,
+      yLabel: v => fmt0.format(v)
+    };
+
+    zeichneChart("chartFonds", Object.assign({}, gemeinsam, {
+      titel: "Fondsstand",
+      nullLinie: true,
+      serien: [{ farbe: FARBEN.akzent, punkte: h.reihe.map(p => p.fonds) }]
+    }));
+
+    zeichneChart("chartAusgaben", Object.assign({}, gemeinsam, {
+      titel: "Ausgaben",
+      nullLinie: false,
+      serien: [{ farbe: FARBEN.akzent, punkte: h.reihe.map(p => p.ausgaben) }]
+    }));
+
+    zeichneChart("chartEinnahmen", Object.assign({}, gemeinsam, {
+      titel: "Einnahmen",
+      nullLinie: false,
+      serien: [{ farbe: FARBEN.akzent, punkte: h.reihe.map(p => p.einnahmen) }]
+    }));
+  }
+
+  /* ---------------- Umschalter Historie / Projektion (FR-024) ----------------
+     Der Modus wechselt nur die Datenquelle der drei Kurvenkarten; Regler,
+     Kennzahlen, Tabelle und die übrigen Karten bleiben Projektion und werden
+     im Historiemodus ausgeblendet. Der Umschlagstand «BSV-Basis» und der
+     Reset wirken nie auf die Historie. */
+  const modusKnoepfe = Array.from(document.querySelectorAll("#modusTabs .tab"));
+
+  function modusSetzen(neu) {
+    modus = neu;
+    document.body.classList.toggle("modus-historie", modus === "historie");
+    modusKnoepfe.forEach(b => {
+      const aktiv = b.dataset.modus === modus;
+      b.classList.toggle("aktiv", aktiv);
+      b.setAttribute("aria-pressed", aktiv ? "true" : "false");
+    });
+    chartsZeichnen();
+  }
+
+  modusKnoepfe.forEach(b => {
+    b.addEventListener("click", () => {
+      if (b.dataset.modus !== modus) modusSetzen(b.dataset.modus);
+    });
+  });
 
   /* ---------------- Jahrestabelle (FR-021, FR-010) ----------------
      Spalten sind Felder von simuliere().jahre[] (design.md §3.4); die Zahlen
