@@ -35,7 +35,7 @@
 
 **T01-5 Grenzfälle Ausgleichssatz (FR-014-Zweige)** (Kern, `unit`)
 - Zweck: beide Grenzzweige `<`/`>` prüfbar machen, ohne einen Testhaken zu öffnen — über Funktionswerte ausserhalb der Reglerbereiche (Absicht, design.md §2).
-- Eingabe: `ausgleichssatz({bundesanteil: 0,9})` und `ausgleichssatz({bundesanteil: −5})`.
+- Eingabe: `ausgleichssatz({bundesanteil: 1,0})` (Messung: der Zweig feuert ab ≈ 0,925; 0,9 liefert noch eine Wurzel von 0,1937 % — design.md §5) und `ausgleichssatz({bundesanteil: −5})`.
 - Erwartet: `{grenze: "<"}` bzw. `{grenze: ">"}`; `grenzeWert` = nächstliegende Grenze 0 bzw. 0,30.
 - Deckt: FR-014, NFR-003 (kein Klampfen).
 - Grenz-/Zweig: ja — beider Richtungszeichen. Flag: Einheit von `grenzeWert` (Anteil 0–1 vs %) ist im Design nicht ausgeschrieben; im ersten Lauf verifizieren (Designstufe-Nachtrag, kein Blocker).
@@ -102,7 +102,7 @@
 
 **M01-1 Doppelklick-Abnahme Kennzahlen** (DOM, Checkliste 07)
 - Ablauf: Artefakt per Doppelklick offline öffnen; deutscher Seitenkopf und vier Kennzahlen-Karten bei Defaults prüfen.
-- Erwartet: Ausgleichssatz ≈ 10,8 %, Erschöpfungsjahr 2040, nötiger Satz 2065 sowie Fonds Ende 2065 + Saldo 2065 konsistent mit dem Prototyp (Paritäts-Spotcheck, Ticket 07 — keine Messwerte in design.md, siehe Lücke unten).
+- Erwartet: Ausgleichssatz ≈ 10,8 %, Erschöpfungsjahr 2040, nötiger Satz 2065 sowie Fonds Ende 2065 + Saldo 2065 — Orakelwerte inzwischen in design.md §3.4 (automatisiert gepinnt, siehe erledigte Lücke unten).
 - Deckt: FR-020 (Teil), FR-026 (Teil), NFR-001.
 
 ## Abdeckung Akzeptanzkriterien (Ticket 01)
@@ -115,5 +115,5 @@
 
 ## Lücken (zurück an die Designstufe)
 
-1. **Orakel-Lücke**: für nötigen Satz 2065 (`satzEnde`), Fonds Ende 2065 (`fondsEnde`) und Saldo 2065 (`saldoEnde`) — drei der vier Karten von AK 1 — nennt design.md §3/§5 keine Messwerte. Automatisiert nur per Parität T01-1/2 einweisig abgesichert; die Karten selbst werden nur manuell gegen den Prototyp geprüft. → Orakelwerte nachliefern, falls die Karten automatisiert gepinnt werden sollen.
+1. **Orakel-Lücke — erledigt (2026-11-29)**: design.md §3.4 liefert inzwischen die Messwerte (satzEnde 13,5 %, saldoEnde −49'839,6 Mio, fondsEnde −703'299,8 Mio); die Karten werden automatisiert gepinnt (Assertions in der Ticket-01-Umsetzung).
 2. `grenzeWert`-Einheit (Anteil vs %) und exakte Kennzahlen-Feldschreibweisen: im Design nicht ausgeschrieben — beim ersten Lauf verifizieren.

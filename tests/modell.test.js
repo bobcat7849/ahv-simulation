@@ -1,0 +1,231 @@
+"use strict";
+/* Kern-API in Node — Naht «Kern» (unit), orakelgetrieben aus design.md §3/§5.
+   Aufteilung gemäss design.md §2: Anker/Determinismus in validierung.test.js,
+   Parität, Grenzfälle und Pfade in modell.test.js, Artefaktvertrag in
+   artefakt.test.js. Jeder Testname trägt seine FR/NFR-Nummer. */
+
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+
+const MODELL = require("../src/ahv-modell.js");
+
+const jahr = (jahre, y) => jahre.find(j => j.jahr === y);
+
+const FONDS_START = 60359; // CHF Mio, Beginn 2026 (FR-013)
+
+const TEIL_ENTLASTUNG = {
+  mwstPunkte: 3, bundesanteil: 0.40, rendite: 0.06,
+  migration: 150000, lebenserwartungPlus: 0, geburten: 120000
+};
+
+const VOLL_ENTLASTUNG = Object.assign({}, TEIL_ENTLASTUNG, {
+  lohnwachstum: 0.04, preisindex: 0
+});
+
+const VOLL_BELASTUNG = {
+  mwstPunkte: 0, bundesanteil: 0, rendite: -0.02, migration: 0,
+  lebenserwartungPlus: 8, geburten: 50000, lohnwachstum: 0, preisindex: 0.03
+};
+
+const fondsEnde = (satz, eingaben) =>
+  MODELL.simuliere(Object.assign({}, eingaben, { beitragssatz: satz })).kennzahlen.fondsEnde;
+
+test("T01-1 Parität des 1:1-Umzugs (FR-001, FR-006, FR-007, FR-009)", () => {
+  const { jahre } = MODELL.simuliere({});
+  const ausgaben2026 = jahr(jahre, 2026).ausgaben;
+  const fonds2030 = jahr(jahre, 2030).fonds;
+
+  assert.ok(Math.abs(ausgaben2026 - 58534.7) <= 0.1,
+    `Ausgaben 2026 = ${ausgaben2026}, Orakel 58'534,7 ± 0,1 Mio`);
+  assert.ok(Math.abs(fonds2030 - 55199.0) <= 0.1,
+    `Fonds 2030 = ${fonds2030}, Orakel 55'199,0 ± 0,1 Mio`);
+});
+
+test("T01-5 Grenzfälle Ausgleichssatz: «<» und «>» (FR-014, NFR-003)", () => {
+  // Funktionswerte ausserhalb der Reglerbereiche — Absicht, Kern klampft nicht.
+  const unten = MODELL.ausgleichssatz({ bundesanteil: 1.0 });
+  assert.equal(unten.wert, null);
+  assert.equal(unten.grenze, "<", "bundesanteil 1.0 muss den «<»-Zweig auslösen");
+  assert.equal(unten.grenzeWert, 0, "nächstliegende Grenze ist 0");
+
+  const oben = MODELL.ausgleichssatz({ bundesanteil: -5 });
+  assert.equal(oben.wert, null);
+  assert.equal(oben.grenze, ">", "negativer Bundesanteil muss den «>»-Zweig auslösen");
+  assert.equal(oben.grenzeWert, 0.30, "nächstliegende Grenze ist 30 %");
+});
+
+test("T01-6 Fonds-Rückkopplung des nötigen Satzes (FR-008, FR-012, FR-020)", () => {
+  const { jahre, kennzahlen } = MODELL.simuliere({});
+  const { rendite } = MODELL.standard;
+
+  // (a) rendite = 0: Ertrag exakt 0 in allen 40 Jahren, nötiger Satz exakt aus den übrigen Posten.
+  const ohneErtrag = MODELL.simuliere({ rendite: 0 }).jahre;
+  assert.equal(ohneErtrag.length, 40);
+  for (const j of ohneErtrag) {
+    assert.equal(j.ertraege, 0, `${j.jahr}: Ertrag muss 0 sein`);
+    assert.equal(j.noetigerSatz, (j.ausgaben - j.mwst - j.bund) / j.lohnmasse,
+      `${j.jahr}: nötiger Satz ohne Fondsertrag`);
+  }
+
+  // (b) rendite > 0: Ertrag = max(0, Fonds Vorjahr) × Rendite, auch im Startjahr aus fondsStart.
+  assert.equal(jahre[0].ertraege, Math.max(0, FONDS_START) * rendite, "2026: Ertrag auf Anfangsbestand");
+  for (let i = 1; i < jahre.length; i++) {
+    const erwartet = Math.max(0, jahre[i - 1].fonds) * rendite;
+    assert.equal(jahre[i].ertraege, erwartet, `${jahre[i].jahr}: Ertrag auf Fonds Vorjahr`);
+  }
+
+  // (c) Defaults: sobald der Fonds im Vorjahr negativ ist, kein Ertrag (keine Schuldzinsen).
+  assert.equal(kennzahlen.erschöpfungsJahr, 2040);
+  for (const j of jahre) {
+    if (jahr(jahre, j.jahr - 1) && jahr(jahre, j.jahr - 1).fonds < 0) {
+      assert.equal(j.ertraege, 0, `${j.jahr}: Fonds Vorjahr negativ → Ertrag 0`);
+    }
+  }
+  for (const j of jahre.filter(x => x.jahr > 2040)) {
+    assert.equal(j.ertraege, 0, `${j.jahr}: nach dem Fondskip kein Ertrag`);
+  }
+});
+
+test("T01-7 Pfadformeln MWST und Mischindex (FR-011, FR-006, FR-017)", () => {
+  const { jahre } = MODELL.simuliere({});
+
+  assert.equal(jahr(jahre, 2026).mwst, 4842, "MWST 2026 = 1,0 Punkt × 4'842 Mio");
+  for (let i = 1; i < jahre.length; i++) {
+    const verhaeltnis = jahre[i].mwst / jahre[i - 1].mwst;
+    assert.ok(Math.abs(verhaeltnis - 1.025) < 1e-12, `${jahre[i].jahr}: MWST wächst 2,5 %/Jahr`);
+  }
+
+  const doppelt = MODELL.simuliere({ mwstPunkte: 2 }).jahre;
+  for (let i = 0; i < jahre.length; i++) {
+    assert.equal(doppelt[i].mwst, 2 * jahre[i].mwst, `${jahre[i].jahr}: doppelte Punkte → doppelter Ertrag`);
+  }
+
+  assert.equal(MODELL.simuliere({ mwstPunkte: 0 }).jahre.every(j => j.mwst === 0), true,
+    "MWST-Punkte 0 → MWST überall 0");
+
+  // 13. Rente (13/12) und eingefrorener Indexpfad.
+  assert.ok(Math.abs(jahr(jahre, 2026).renteJahr - 33258) < 0.5, "renteJahr 2026 = 33'258 CHF (13/12)");
+  const eingefroren = MODELL.simuliere({ preisindex: 0, lohnwachstum: 0 }).jahre;
+  const erster = eingefroren[0].renteJahr;
+  for (const j of eingefroren) {
+    assert.equal(j.renteJahr, erster, `${j.jahr}: Indexpfad eingefroren → Rente konstant`);
+  }
+});
+
+test("T01-8 Ausgleichssatz: Wurzel, Extreme, Grenzzweige (FR-013, FR-014, FR-015)", () => {
+  const prozent = r => {
+    assert.equal(r.grenze, null, `Wurzel erwartet, bekam Grenze ${r.grenze}`);
+    return r.wert * 100;
+  };
+
+  // (a) Defaults: 10,762 %
+  const a = MODELL.ausgleichssatz({});
+  assert.ok(Math.abs(prozent(a) - 10.762) < 0.05, `Default-Wurzel ${prozent(a)} % ≈ 10,762 %`);
+
+  // (b) Lohnwachstum 2,5 % → 10,20 % (OQ-002)
+  const b = MODELL.ausgleichssatz({ lohnwachstum: 0.025 });
+  assert.ok(Math.abs(prozent(b) - 10.20) < 0.05, `Lohn 2,5 % → ${prozent(b)} % ≈ 10,20 %`);
+
+  // (c) Teil-Extrem-Entlastung → 4,33 %
+  const c = MODELL.ausgleichssatz(TEIL_ENTLASTUNG);
+  assert.ok(Math.abs(prozent(c) - 4.3328) < 0.05, `Teil-Entlastung ${prozent(c)} % ≈ 4,33 %`);
+
+  // (d) Voll-Belastung: «>»-Zweig über die Reglerbereiche erreichbar.
+  const d = MODELL.ausgleichssatz(VOLL_BELASTUNG);
+  assert.deepEqual(d, { wert: null, grenze: ">", grenzeWert: 0.30 });
+
+  // (e) Bestes Entlastungs-Extrem: «<» bleibt unerreichbar, gewöhnliche Wurzel > 0.
+  const e = MODELL.ausgleichssatz(VOLL_ENTLASTUNG);
+  assert.ok(Math.abs(prozent(e) - 3.5374) < 0.05, `Voll-Entlastung ${prozent(e)} % ≈ 3,54 %`);
+  assert.ok(e.wert > 0);
+
+  // (f) Monotonie-Sonde: fondsEnde(s) nicht fallend, 61 Stützpunkte über [0, 30] %.
+  for (const [name, eingaben] of Object.entries({
+    Defaults: {}, "Voll-Entlastung": VOLL_ENTLASTUNG, "Voll-Belastung": VOLL_BELASTUNG
+  })) {
+    let vorher = -Infinity;
+    for (let i = 0; i <= 60; i++) {
+      const s = 0.30 * i / 60;
+      const ende = fondsEnde(s, eingaben);
+      assert.ok(ende >= vorher, `${name}: fondsEnde fällt bei s = ${s}`);
+      vorher = ende;
+    }
+  }
+
+  // (g) Gefundener Satz reproduziert fondsEnde ≈ fondsStart (Toleranz: < 1 Mio).
+  for (const [name, eingaben, ergebnis] of [
+    ["Defaults", {}, a],
+    ["Lohn 2,5 %", { lohnwachstum: 0.025 }, b],
+    ["Teil-Entlastung", TEIL_ENTLASTUNG, c],
+    ["Voll-Entlastung", VOLL_ENTLASTUNG, e]
+  ]) {
+    const abweichung = fondsEnde(ergebnis.wert, eingaben) - FONDS_START;
+    assert.ok(Math.abs(abweichung) < 1, `${name}: fondsEnde(s*) weicht ${abweichung} Mio ab`);
+  }
+});
+
+test("T01-9 fondsStart ist der Stand Beginn 2026 (FR-013, NFR-002)", () => {
+  const { jahre, kennzahlen } = MODELL.simuliere({});
+
+  assert.ok(Math.abs(kennzahlen.fondsStart - FONDS_START) <= 1,
+    `fondsStart = ${kennzahlen.fondsStart}, erwartet 60'359 ± 1 Mio`);
+  assert.ok(Math.abs((jahre[0].fonds - jahre[0].saldo) - FONDS_START) <= 1,
+    "jahre[0].fonds − jahre[0].saldo ergibt den Anfangsbestand");
+  assert.ok(Math.abs(jahre[0].fonds - 60120) <= 1,
+    `jahre[0].fonds (Ende 2026 simuliert) = ${jahre[0].fonds}, erwartet 60'120 ± 1 Mio`);
+  assert.notEqual(kennzahlen.fondsStart, jahre[0].fonds,
+    "fondsStart darf nicht der simulierte Ende-2026-Stand sein (Erratum)");
+});
+
+test("T01-10 Fehlende Schlüssel fallen auf Defaults (NFR-003, FR-016)", () => {
+  assert.deepEqual(MODELL.simuliere({}), MODELL.simuliere(MODELL.standard));
+
+  const teil = MODELL.simuliere({ rendite: 0 });
+  assert.equal(teil.jahre.every(j => j.ertraege === 0), true, "nur rendite überschrieben");
+  const standard = MODELL.simuliere({});
+  assert.equal(teil.jahre[0].ausgaben, standard.jahre[0].ausgaben);
+  assert.equal(teil.jahre[0].beitraege, standard.jahre[0].beitraege);
+
+  const pruefeEndlich = (wert, pfad) => {
+    if (typeof wert === "number") {
+      assert.ok(Number.isFinite(wert), `${pfad} ist kein endlicher Wert: ${wert}`);
+    } else if (wert && typeof wert === "object") {
+      for (const [k, v] of Object.entries(wert)) pruefeEndlich(v, `${pfad}.${k}`);
+    }
+  };
+  pruefeEndlich(teil, "simuliere({rendite: 0})");
+});
+
+test("T01-11 Kein Klampfen im Kern (NFR-003, FR-011)", () => {
+  const standard = MODELL.simuliere({}).jahre[0].beitraege;
+  const hoch = MODELL.simuliere({ beitragssatz: 0.5 }).jahre[0].beitraege;
+  const verhaeltnis = hoch / standard;
+
+  assert.ok(Math.abs(verhaeltnis - 0.5 / 0.087) < 1e-12,
+    `beitragssatz 0,5 wirkt ungeklammert: Verhältnis ${verhaeltnis}, erwartet ${0.5 / 0.087}`);
+});
+
+test("T01-12 Kennzahlen-Feldset, Karten-Orakel und Fonds-Rekursion (FR-009, FR-015, FR-020)", () => {
+  const { jahre, kennzahlen } = MODELL.simuliere({});
+
+  assert.deepEqual(Object.keys(kennzahlen).sort(),
+    ["erschöpfungsJahr", "fondsEnde", "fondsMinimum", "fondsStart", "saldoEnde", "satzEnde"],
+    "genau sechs Kennzahlen, keine Durchschnittssemantik");
+
+  for (let i = 1; i < jahre.length; i++) {
+    assert.equal(jahre[i].fonds, jahre[i - 1].fonds + jahre[i].saldo,
+      `${jahre[i].jahr}: Fonds = Vorjahr + Saldo`);
+  }
+
+  assert.equal(kennzahlen.erschöpfungsJahr, 2040);
+  assert.ok(jahr(jahre, 2039).fonds >= 0, "2039 noch nicht unter null");
+  assert.ok(jahr(jahre, 2040).fonds < 0, "2040 erstmals unter null");
+
+  // Karten-Orakel (design.md §3.4, Messung 29.11.2026): Satz ±0,1 %-Punkte, Saldo/Fonds ±0,1 Mio.
+  assert.ok(Math.abs(kennzahlen.satzEnde * 100 - 13.52367442) <= 0.1,
+    `kartenSatzEnde = ${kennzahlen.satzEnde * 100} %, Orakel 13,5237 %-Punkte`);
+  assert.ok(Math.abs(kennzahlen.saldoEnde - (-49839.6)) <= 0.1,
+    `kartenSaldoEnde = ${kennzahlen.saldoEnde}, Orakel −49'839,6 Mio`);
+  assert.ok(Math.abs(kennzahlen.fondsEnde - (-703299.8)) <= 0.1,
+    `kartenFondsEnde = ${kennzahlen.fondsEnde}, Orakel −703'299,8 Mio`);
+});

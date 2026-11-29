@@ -37,7 +37,7 @@ Zählung: 20 automatisierte Fälle (16 Kern-API `unit`, 4 Artefakt/`contract`), 
 
 ## Lücken (zurück an die Designstufe)
 
-1. **Orakel-Lücke Kennzahlen-Karten**: nötiger Satz 2065, Fonds Ende 2065 und Saldo 2065 haben keine Messwerte in design.md §3/§5 — drei der vier Karten des Walking-Skeleton-AK sind nur per Paritäts-Spotcheck gegen den Prototyp prüfbar (M01-1, M07-2). → Orakelwerte nachliefern, falls automatisiertes Pinning gewünscht.
+1. **Orakel-Lücke Kennzahlen-Karten — erledigt (2026-11-29)**: die Messwerte liegen inzwischen in design.md §3.4; Karten werden automatisiert gepinnt.
 2. **Keine Ausgabe-Orakel für Szenario-Läufe**: T04-1 pinnt die Eingabewerte wörtlich, aber kein Kennzahlenergebnis von «Reformpaket»/«Alterung verschärft». → zwei Messwerte nachliefern (z. B. Erschöpfungsjahr je Szenario).
 3. **FR-015 (kein ungewichtetes Mittel)**: Negativ-Anforderung ohne beobachtbares Verhalten eines *nicht* berechneten Werts — nur indirekt prüfbar (T01-12 Feldset «genau sechs Felder», kein Ø-Feld) und manuell («kein Ø im UI», M01-1). Akzeptiert, aber benannt.
 4. **NFR-002 «je KAL-Wert eine Begründung oder Quelle»**: Kommentarpräsenz ist ohne fragiles Parsing nicht automatisierbar → Code-Review/manuelles Gate; die testbaren NFR-002-Teile (STANDARD als eigenes Objekt, Tabelle-1-Defaults via T01-10, fondsStart-Erratum-Fix via T01-9) sind gepinnt.

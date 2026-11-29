@@ -1,0 +1,130 @@
+:root {
+    --akzent: #2f6f68;
+    --tinte: #232019;
+    --leise: #6d675e;
+    --linie: #e2ded6;
+    --grund: #faf8f5;
+    --karte: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--grund);
+    color: var(--tinte);
+    font: 15px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 44px 26px 72px; }
+
+  header { margin-bottom: 30px; }
+  .marke {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--akzent);
+    border: 1px solid var(--akzent);
+    border-radius: 3px;
+    padding: 3px 9px;
+    margin-bottom: 16px;
+  }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 14px; letter-spacing: -0.01em; font-weight: 600; }
+  .frage {
+    background: var(--karte);
+    border: 1px solid var(--linie);
+    border-left: 3px solid var(--akzent);
+    padding: 16px 20px;
+    margin: 0 0 16px;
+    font-size: 16.5px;
+    max-width: 80ch;
+  }
+  .annahmen { margin: 0; padding-left: 18px; color: var(--leise); font-size: 13.5px; max-width: 88ch; }
+  .annahmen li { margin-bottom: 3px; }
+
+  h2 { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--leise); font-weight: 600; margin: 34px 0 12px; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tab {
+    font: inherit; font-size: 13.5px;
+    background: var(--karte);
+    border: 1px solid var(--linie);
+    color: var(--tinte);
+    border-radius: 999px;
+    padding: 7px 16px;
+    cursor: pointer;
+  }
+  .tab:hover { border-color: var(--akzent); }
+  .tab.aktiv { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+  .szenario-text {
+    background: var(--karte);
+    border: 1px solid var(--linie);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-top: 12px;
+    font-size: 14px;
+    color: #3a352e;
+  }
+  .szenario-text b { font-weight: 600; }
+
+  .kennzahlen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .kennzahl { background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; padding: 14px 16px; }
+  .kennzahl .titel { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--leise); }
+  .kennzahl .wert { font-size: 23px; line-height: 1.25; margin-top: 4px; letter-spacing: -0.01em; }
+  .kennzahl .zusatz { font-size: 12px; color: var(--leise); margin-top: 2px; }
+  .schulden { color: #a8412c; }
+
+  .regler { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 26px; }
+  .regler-feld label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; color: #3a352e; }
+  .regler-feld .wert { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--akzent); white-space: nowrap; }
+  .regler-feld input[type="range"] { width: 100%; margin: 8px 0 2px; accent-color: var(--akzent); }
+  .spanne { display: flex; justify-content: space-between; font-size: 11px; color: var(--leise); }
+  .knopf-zeile { margin-top: 20px; display: flex; align-items: center; gap: 14px; }
+  .knopf {
+    font: inherit; font-size: 13.5px;
+    background: var(--karte);
+    border: 1px solid var(--akzent);
+    color: var(--akzent);
+    border-radius: 6px;
+    padding: 8px 16px;
+    cursor: pointer;
+  }
+  .knopf:hover { background: var(--akzent); color: #fff; }
+  .hinweis { font-size: 12.5px; color: var(--leise); }
+
+  /* Umschalter Historie / Projektion. Nur der aktive Modus zeigt seine Blöcke;
+     die Projektion bleibt der Standardzustand der Seite. */
+  .umschalter { margin: -8px 0 16px; }
+  body.modus-historie .nur-projektion { display: none !important; }
+  body:not(.modus-historie) .nur-historie { display: none !important; }
+
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; padding: 16px 18px 10px; }
+  .karte h3 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+  .karte .untertitel { font-size: 12px; color: var(--leise); margin-bottom: 8px; }
+  .legende { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--leise); margin-bottom: 4px; }
+  .legende span { display: inline-flex; align-items: center; gap: 5px; }
+  .punkt { width: 9px; height: 2.5px; border-radius: 2px; display: inline-block; }
+  .kreis { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .charts svg { width: 100%; height: auto; display: block; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--karte); }
+  th, td { padding: 6px 7px; text-align: right; border-bottom: 1px solid var(--linie); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--leise); font-weight: 600; border-bottom: 1px solid #cfcac1; }
+  tbody tr:last-child td { border-bottom: none; }
+  .tabellen-karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; overflow: hidden; }
+  .tabellen-karte table { background: transparent; }
+
+  .formeln { font-size: 12.5px; color: var(--leise); line-height: 1.7; margin-top: 14px; }
+  .formeln code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; color: #3a352e; }
+  .fussnote { font-size: 11.5px; color: var(--leise); line-height: 1.55; margin: 10px 0 0; max-width: 100ch; }
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--linie); font-size: 12px; color: var(--leise); }
+
+  @media (max-width: 900px) {
+    .kennzahlen { grid-template-columns: 1fr 1fr; }
+    .regler { grid-template-columns: 1fr 1fr; }
+    .charts { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .regler { grid-template-columns: 1fr; }
+    h1 { font-size: 24px; }
+  }

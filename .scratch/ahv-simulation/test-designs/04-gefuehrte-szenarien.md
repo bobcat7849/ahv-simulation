@@ -20,7 +20,7 @@
 - Flag: Einheiten — Sätze als Anteil 0–1 (9,4 % → 0,094, 4,0 % → 0,04), mwstPunkte als Punkte (1,5), lebenserwartungPlus als Jahre (5), migration als Personen (37'500); Ableitung aus design.md §3 (Sätze als Anteil 0–1) und FR-011 (mwst = Punkte × 4'842 Mio). Exakte `id`-Schreibweise (camelCase?) im ersten Lauf verifizieren.
 
 **T04-2 Szenario-Sprung rechnet die Kernwerte nach** (gestrichen)
-- Ursprünglich erwogen: `simuliere(reformpaket)` gegen einen Ausgabe-Orakelwert. Gestrichen — design.md §3/§5 nennt keine Messwerte für die Szenario-Läufe; ein aus der Implementierung ermittelter Wert wäre kein legitimes Orakel (Implementierung ist Lese-Tabu). Deckt T04-1 die Werte wörtlich und T03-1 die Verkabelung ab; die Ausgabeseite wird manuell gegen den Prototyp geprüft (M04-3/M07-2).
+- Ursprünglich erwogen: `simuliere(reformpaket)` gegen einen Ausgabe-Orakelwert. Gestrichen — **zum damaligen Zeitpunkt** nannte design.md keine Szenario-Messwerte; inzwischen sind sie vorhanden (design.md §5, Zeile «Szenario-Sprung», Messung 29.11.2026: Basis 2040/13,5 %/10,762 %/−703'299,8 · Reformpaket 2059/12,9 %/9,850 %/−200'155,9 · Alterung 2038/15,2 %/11,559 %/−888'760,9). T04-1 prüft die Werte wörtlich, T03-1 die Verkabelung; ob ein zusätzlicher Ausgabe-Orakeltest das Abnahmerisiko weiter senkt, entscheidet die Umsetzung von Ticket 04.
 
 ## Testfälle DOM manuell
 
