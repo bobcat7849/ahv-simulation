@@ -59,7 +59,7 @@ Primärquelle für Modelllogik und Kalibrierwerte ist der Wegwerf-Prototyp `prot
 
 ### 3.3 Ausgabe
 
-- **FR-020**: Die Anwendung MUSS die Einnahmen, Ausgaben, den Saldo, den Fondsstand und den nötigen Beitragssatz für jedes Jahr 2026–2065 als Diagramm sowie den Ausgleichssatz als Kennzahl zeigen.
+- **FR-020**: Die Anwendung MUSS die Einnahmen, Ausgaben, den Saldo, den Fondsstand und den nötigen Beitragssatz für jedes Jahr 2026–2065 als Diagramm sowie als Kennzahlen zeigen: Ausgleichssatz, Erschöpfungsjahr des Fonds (erstes Jahr mit Fondsstand unter null, sonst «nicht bis 2065»), nötiger Beitragssatz 2065 und Fondsstand Ende 2065 mit Jahressaldo 2065.
 - **FR-021**: Die Anwendung MUSS die Jahreswerte in einer Tabelle mit Einnahmen je Quelle, Ausgaben, Saldo, Fondsstand und nötigem Beitragssatz darstellen; die Tabelle zeigt mindestens alle fünf Jahre und das Jahr 2065.
 - **FR-022**: Die Anwendung MUSS in den Diagrammen für Fondsstand, Ausgaben und Einnahmen die BSV-Referenzpunkte 2026, 2030, 2035 und 2040 als separate Marker zeigen.
 - **FR-023**: Die Anwendung MUSS die BSV-Quelle als Fussnote nennen (Finanzperspektiven AHV, Nominalszenario, Stand 2.7.2026) und den 2040-Punkt als stark gerundet und trendbrechend kennzeichnen.
@@ -71,15 +71,15 @@ Primärquelle für Modelllogik und Kalibrierwerte ist der Wegwerf-Prototyp `prot
 
 - **NFR-001**: Die Anwendung MUSS als eine einzelne HTML-Datei per Doppelklick ohne Server, Netzwerk und CDN lauffähig sein; alle Stile, Skripte und Daten sind inline.
 - **NFR-002**: Alle Kalibrierwerte und festen Modellannahmen MÜSSEN in einem benannten Kalibrierobjekt liegen und je Wert eine kurze Begründung oder Quelle tragen; die Default-Werte der Regler stehen in einem separaten Standardobjekt.
-- **NFR-003**: Der Rechenkern MUSS eine reine Funktion ohne DOM- oder Browserzugriff sein, für dieselben Eingaben dasselbe Ergebnis liefern und ohne die HTML-Seite in einer anderen Codebasis ausführbar sein.
-- **NFR-004**: Bei Default-Parametern MUSS die relative Abweichung zu den BSV-Referenzwerten 2026 bei Ausgaben und Einnahmen unter 3 % liegen, 2030 der Fondsstand innerhalb von ±2 Mrd CHF und 2035 innerhalb von ±3 Mrd CHF; 2040 ist kein Abnahmekriterium. *Der Prototyp erreicht 2030 −1,4 Mrd und 2035 −2,9 Mrd; die Differenz folgt aus den tieferen Umlagedefiziten der Mittelsjahre (Einnahmepfad), nicht aus fehlenden Umwertungsgewinnen — die Rendite steht für das gesamte Anlageergebnis inkl. Kursschwankungen (OQ-001).*
+- **NFR-003**: Der Rechenkern MUSS eine reine Funktion ohne DOM- oder Browserzugriff sein, für dieselben Eingaben dasselbe Ergebnis liefern und ohne die HTML-Seite in einer anderen Codebasis ausführbar sein. Er DARF Eingabewerte nicht auf die Reglerbereiche (Tabelle 1) begrenzen — die Bereichsdurchsetzung liegt in der Oberfläche — und MUSS fehlende Eingabeschlüssel auf die Default-Werte (Tabelle 1) zurückfallen lassen.
+- **NFR-004**: Bei Default-Parametern MUSS die relative Abweichung zu den BSV-Referenzwerten 2026 bei Ausgaben und Einnahmen unter 3 % liegen, 2030 der Fondsstand innerhalb von ±2 Mrd CHF und 2035 innerhalb von ±3 Mrd CHF; 2040 ist kein Abnahmekriterium. Jede Änderung an Kalibrierwerten (NFR-002) oder BSV-Referenzpunkten MUSS den automatisierten Vergleich erneut erfüllen. *Der Prototyp erreicht 2030 −1,4 Mrd und 2035 −2,9 Mrd; die Differenz folgt aus den tieferen Umlagedefiziten der Mittelsjahre (Einnahmepfad), nicht aus fehlenden Umwertungsgewinnen — die Rendite steht für das gesamte Anlageergebnis inkl. Kursschwankungen (OQ-001).*
 
 ## 5. Constraints
 
 - **C-001 Nominalrechnung**: Alle Geldwerte sind nominal in CHF; die Anwendung rechnet und zeigt keine inflationsbereinigten oder diskontierten Werte.
 - **C-002 Gesetzliche Defaults**: Lohnbeitragssatz AN+AG 8,7 %, Bundesbeitrag 20,2 % der Ausgaben, 13. AHV-Rente ab 2026 (erste Auszahlung Dezember 2026), MWST-AHV-Anteil 1,0 Prozentpunkt.
 - **C-003 Offizielle Daten**: Startbevölkerung 2024 nach BFS; Historie 1948–2025 nach BFS/BSV T 13.04.01.01 (17 Stützjahre); BSV-Referenzpunkte nach Finanzperspektiven AHV, Nominalszenario, Stand 2.7.2026.
-- **C-004 Modellumfang**: Nicht im Umfang: individuelle Rentenprognosen, Frühbezüge, Ergänzungsleistungen, IV-Zahlungen sowie die kleinen Einnahmeposten Ersatzbeiträge, Spielbankenabgabe und Eigenemission (< 1 % der Einnahmen).
+- **C-004 Modellumfang**: Nicht im Umfang: individuelle Rentenprognosen, Frühbezüge, Ergänzungsleistungen, IV-Zahlungen, Reformen, die die Rentenhöhe selbst verändern (Ausgaben folgen nur aus Demografie und Mischindex, FR-006), sowie die kleinen Einnahmeposten Ersatzbeiträge, Spielbankenabgabe und Eigenemission (< 1 % der Einnahmen).
 - **C-005 Eigenständigkeit**: Das Projekt ist eigenständig und hängt nicht von `steuer-schweiz` ab.
 
 ## 6. Entschiedene Fragen (OQ)
