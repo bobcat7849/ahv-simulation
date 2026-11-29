@@ -18,6 +18,12 @@
     <p class="annahmen">Wie entwickelt sich die Finanzierung der AHV bis 2065? Diese Seite rechnet Einnahmen, Ausgaben, Fondsstand und den finanzierungsnötigen Beitragssatz nominal in Jahresschritten — offline, ohne Installation, direkt im Browser.</p>
   </header>
 
+  <!-- Geführte Szenarien (FR-018): die Tabs baut src/anwendung.js aus den
+       Kern-Szenarien; die Erklärtexte zu jedem Tab stehen in der Schale. -->
+  <h2>Geführte Szenarien</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="szenario-text" id="szenarioText"></div>
+
   <h2>Kennzahlen über den Horizont</h2>
   <div class="kennzahlen" id="kennzahlen"></div>
 
@@ -27,6 +33,7 @@
   <div class="regler" id="regler"></div>
   <div class="knopf-zeile">
     <button class="knopf" id="reset" type="button">BSV-Basis zurücksetzen</button>
+    <span class="hinweis" id="hinweis"></span>
   </div>
 
   <h2>Verlauf</h2>

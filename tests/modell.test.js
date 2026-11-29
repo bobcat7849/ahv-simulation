@@ -299,3 +299,80 @@ test("T03-1 Hebel-Wirksamkeit und Orthogonalität der neun Regler (FR-016, FR-01
       `${basis.jahre[i].jahr}: Geburten dürfen den Rentenindex nicht bewegen`);
   }
 });
+
+/* T04-1 und T04-2: Szenariotabelle wörtlich gegen FR-018 (Naht «Kern», unit)
+   und die Szenario-Kennzahlen als Ausgabe-Orakel aus design.md §5. */
+const SZENARIO_ORAKEL = {
+  bsvBasis: { erschöpfungsJahr: 2040, satzEnde: 13.5, ausgleich: 10.762, fondsEnde: -703299.8 },
+  reformpaket: { erschöpfungsJahr: 2059, satzEnde: 12.9, ausgleich: 9.850, fondsEnde: -200155.9 },
+  alterung: { erschöpfungsJahr: 2038, satzEnde: 15.2, ausgleich: 11.559, fondsEnde: -888760.9 }
+};
+
+test("T04-1 SZENARIEN wörtlich gegen FR-018 (FR-018)", () => {
+  const szenarien = MODELL.szenarien;
+
+  assert.equal(Array.isArray(szenarien), true, "szenarien ist die benannte Kerntabelle");
+  assert.deepEqual(szenarien.map(s => s.id), ["bsvBasis", "reformpaket", "alterung"],
+    "genau drei Szenarien, keine weiteren");
+  for (const sz of szenarien) {
+    assert.deepEqual(Object.keys(sz).sort(), ["id", "params", "titel"],
+      `${sz.id}: Struktur ist id, titel, params — Erklärtexte bleiben in der Schale`);
+    assert.equal(typeof sz.titel, "string");
+  }
+
+  // «BSV-Basis»: leere Überschreibung = Defaults (FR-018).
+  const basis = szenarien.find(s => s.id === "bsvBasis");
+  assert.equal(basis.titel, "BSV-Basis");
+  assert.deepEqual(basis.params, {}, "Basis bringt keine eigenen Werte mit");
+  assert.deepEqual(MODELL.simuliere(basis.params), MODELL.simuliere({}),
+    "Basis-Lauf ist der Default-Lauf");
+
+  // «Reformpaket»: genau die drei FR-018-Hebel, alle übrigen auf Defaults.
+  const reform = szenarien.find(s => s.id === "reformpaket");
+  assert.equal(reform.titel, "Reformpaket");
+  assert.deepEqual(reform.params, { mwstPunkte: 1.5, beitragssatz: 0.094, rendite: 0.040 });
+
+  // «Alterung verschärft»: genau zwei Hebel.
+  const alterung = szenarien.find(s => s.id === "alterung");
+  assert.equal(alterung.titel, "Alterung verschärft");
+  assert.deepEqual(alterung.params, { lebenserwartungPlus: 5, migration: 37500 });
+
+  // Bewusst kein Szenario «Beitragssatz eingefroren»; Lohnwachstum ist keines (OQ-002).
+  for (const sz of szenarien) {
+    assert.equal("lohnwachstum" in sz.params, false, `${sz.id}: Lohnwachstum ist kein Szenario`);
+  }
+});
+
+test("T04-2 Szenario-Orakel: vier Kennzahlen je Szenario (FR-018, FR-013, FR-015)", () => {
+  for (const sz of MODELL.szenarien) {
+    const orakel = SZENARIO_ORAKEL[sz.id];
+    const { kennzahlen } = MODELL.simuliere(sz.params);
+    const ausgleich = MODELL.ausgleichssatz(sz.params);
+
+    assert.equal(kennzahlen.erschöpfungsJahr, orakel.erschöpfungsJahr,
+      `${sz.id}: Erschöpfungsjahr`);
+    assert.ok(Math.abs(kennzahlen.satzEnde * 100 - orakel.satzEnde) <= 0.05,
+      `${sz.id}: nötiger Satz 2065 = ${kennzahlen.satzEnde * 100} %, Orakel ${orakel.satzEnde} %`);
+    assert.equal(ausgleich.grenze, null, `${sz.id}: Ausgleichssatz ist eine Wurzel`);
+    assert.ok(Math.abs(ausgleich.wert * 100 - orakel.ausgleich) <= 0.01,
+      `${sz.id}: Ausgleichssatz = ${ausgleich.wert * 100} %, Orakel ${orakel.ausgleich} %`);
+    assert.ok(Math.abs(kennzahlen.fondsEnde - orakel.fondsEnde) <= 0.1,
+      `${sz.id}: Fonds Ende 2065 = ${kennzahlen.fondsEnde}, Orakel ${orakel.fondsEnde} Mio`);
+  }
+});
+
+/* T04-3: Die Schale ist nicht DOM-frei ladbar (design.md §5 verbietet
+   Browser-Automatisierung); die Naht ist deshalb der Schalentext — dieselbe
+   Textprüfung, mit der artefakt.test.js das Artefakt prüft. Fällt, sobald ein
+   zehnter Regler dazukommt oder ein Hebel umbenannt wird. */
+test("T04-3 Schalen-Regler decken genau die Kern-Standardschlüssel (FR-016, NFR-002)", () => {
+  const quelle = require("node:fs").readFileSync(
+    require("node:path").resolve(__dirname, "../src/anwendung.js"), "utf8");
+  const start = quelle.indexOf("const REGLER = [");
+  const block = quelle.slice(start, quelle.indexOf("\n  ];", start));
+  assert.ok(start > 0 && block.length > 0, "REGLER-Tabelle in der Schale gefunden");
+
+  const schalenKeys = [...block.matchAll(/key:\s*"([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(schalenKeys.sort(), Object.keys(MODELL.standard).sort(),
+    "Schalen-Regler und Kern-Standardobjekt tragen dieselben neun Schlüssel");
+});

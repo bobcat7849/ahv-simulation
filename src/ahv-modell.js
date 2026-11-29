@@ -2,13 +2,13 @@
 /* ============================================================================
    MODELL — reines, liftbares Modul. Kein DOM, kein document, kein Event.
    Schnittstelle: AHV_MODELL.standard (Parameter),
+   AHV_MODELL.szenarien (geführte Szenarien),
    AHV_MODELL.simuliere(parameter) -> { jahre, kennzahlen },
    AHV_MODELL.ausgleichssatz(parameter) -> { wert, grenze, grenzeWert }.
    1:1-Umzug aus prototype-ahv-finanzierung.html (erster <script>-Block),
-   gleiche Zahlen und Operationsreihenfolge; Deltas in Ticket 01 nur:
-   Node-Exportwächter am Dateiende, fondsStart-Kommentarfix und
-   lohnStart-Begründung. Das vierte Delta — Szenariotabelle SZENARIEN ins
-   Kernmodul — folgt bewusst in Ticket 04.
+   gleiche Zahlen und Operationsreihenfolge. Die vier Umzug-Deltas:
+   Node-Exportwächter am Dateiende, Szenariotabelle SZENARIEN als benanntes
+   Objekt (Ticket 04), fondsStart-Kommentarfix und lohnStart-Begründung.
    ============================================================================ */
 const AHV_MODELL = (() => {
   "use strict";
@@ -114,6 +114,20 @@ const AHV_MODELL = (() => {
     lebenserwartungPlus: 3,     // zusätzliche Jahre Lebenserwartung bis 2065
     geburten: 82000             // Geburten p.a.
   };
+
+  /* ---- Geführte Szenarien (FR-018): Überschreibungen über STANDARD.
+     Die Erklärtexte sind Anzeige und bleiben Eigentum der Schale. ---- */
+  const SZENARIEN = [
+    { id: "bsvBasis", titel: "BSV-Basis", params: {} },
+    {
+      id: "reformpaket", titel: "Reformpaket",
+      params: { mwstPunkte: 1.5, beitragssatz: 0.094, rendite: 0.040 }
+    },
+    {
+      id: "alterung", titel: "Alterung verschärft",
+      params: { lebenserwartungPlus: 5, migration: 37500 }
+    }
+  ];
 
   /* ---- Abgeleitete Tabellen, einmal beim Laden. ---- */
   const STERBERATE = (() => {
@@ -271,6 +285,7 @@ const AHV_MODELL = (() => {
   return {
     kalibrierung: KAL,
     standard: STANDARD,
+    szenarien: SZENARIEN,
     bsvReferenz: BSV_REF,
     historie: HISTORIE,
     simuliere: simuliere,

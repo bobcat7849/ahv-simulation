@@ -1,14 +1,15 @@
 /* ============================================================================
    SCHALE — dünne Hülle, kennt den Kern nur über AHV_MODELL. Im Artefakt gilt
    die Skript-Reihenfolge Kern vor Schale (globales lexikalisches Binding).
-   Stand Ticket 03: Kennzahlen, die sechs Verlaufsdiagramme der Projektion
-   (Inline-SVG, BSV-Marker, Erschöpfungslinie, Fussnote) und die neun Regler
-   mit Live-Neuberechnung. Die Seitenvorlage trägt Karten, Legenden und den
-   Reset-Knopf; diese Schale baut die Reglerfelder in #regler, füllt die
-   SVG-Flächen und den Quellentext der Fussnote.
+   Stand Ticket 04: Kennzahlen, die sechs Verlaufsdiagramme der Projektion
+   (Inline-SVG, BSV-Marker, Erschöpfungslinie, Fussnote), die neun Regler
+   mit Live-Neuberechnung und die drei geführten Szenarien (FR-018). Die
+   Seitenvorlage trägt Karten, Legenden, Szenario-Bühne und den Reset-Knopf;
+   diese Schale baut Reglerfelder und Szenario-Tabs, füllt die SVG-Flächen und
+   den Quellentext der Fussnote.
    Reglerbereiche (FR-016, Tabelle 1) setzt allein die Schale durch: die
    input-Elemente begrenzen den Wert, der Kern klampft nicht (NFR-003).
-   Szenarien (04), Jahrestabelle (05) und Historie (06) folgen.
+   Jahrestabelle (05) und Historie (06) folgen.
    ============================================================================ */
 (() => {
   "use strict";
@@ -20,6 +21,7 @@
   const satz = v => v * 100;
 
   const parameter = Object.assign({}, MODUL.standard);
+  let aktivesSzenario = MODUL.szenarien[0].id;
   let ergebnis;
   let ausgleich;
 
@@ -225,6 +227,54 @@
     });
   }
 
+  /* ---------------- Geführte Szenarien (FR-018) ----------------
+     Die Szenariowerte gehören dem Kern (MODUL.szenarien, FR-018); die
+     Erklärtexte sind Anzeige und damit Eigentum dieser Schale (design.md §3.3),
+     wortgleich aus dem Prototyp. */
+  const SZENARIO_TEXTE = {
+    bsvBasis: "Alle Parameter auf dem kalibrierten Ausgangswert, ohne Reform. Achten Sie darauf, in welchem Jahr der Fonds unter null kippt und wie stark der nötige Beitragssatz bis 2065 steigt.",
+    reformpaket: "MWST-Anteil +0.5 Punkte, Beitragssatz +0.7 Punkte, Rendite +0.5 Punkte. Achten Sie darauf, ob der Fonds bis 2065 im Plus bleibt und ob der nötige Satz am Ende noch über dem gewählten liegt.",
+    alterung: "Die Lebenserwartung steigt um 5 statt 3 Jahre bis 2065, die Nettowanderung halbiert sich auf 37'500 Personen. Achten Sie auf den Unterschied beim nötigen Satz 2065 und auf den Fondsverlauf."
+  };
+
+  const szenarioKnoepfe = new Map();
+
+  MODUL.szenarien.forEach(sz => {
+    const knopf = document.createElement("button");
+    knopf.type = "button";
+    knopf.className = "tab";
+    knopf.textContent = sz.titel;
+    knopf.addEventListener("click", () => szenarioLaden(sz.id));
+    document.getElementById("tabs").appendChild(knopf);
+    szenarioKnoepfe.set(sz.id, knopf);
+  });
+
+  /* Ein Szenario ist ein vollständiger Ausgangszustand: Kern-Defaults plus
+     seine Überschreibung, alle Regler sichtbar nachgeführt, ein Rechenweg. */
+  function szenarioLaden(id) {
+    const sz = MODUL.szenarien.find(s => s.id === id);
+    Object.assign(parameter, MODUL.standard, sz.params);
+    aktivesSzenario = id;
+    reglerSetzen();
+    neuRechnen();
+    tabsMarkieren();
+  }
+
+  /* Markiert den aktiven Tab; nach einer Reglerbewegung ist keiner aktiv und
+     die Oberfläche zeigt «Freies Spiel» mit Hinweis (FR-018). */
+  function tabsMarkieren() {
+    szenarioKnoepfe.forEach((knopf, id) => knopf.classList.toggle("aktiv", id === aktivesSzenario));
+    const sz = MODUL.szenarien.find(s => s.id === aktivesSzenario);
+    const text = document.getElementById("szenarioText");
+    if (sz) {
+      text.innerHTML = "<b>" + sz.titel + ".</b> " + SZENARIO_TEXTE[sz.id];
+      document.getElementById("hinweis").textContent = "";
+    } else {
+      text.innerHTML = "<b>Freies Spiel.</b> Die Regler weichen vom gewählten Szenario ab. Bewegen Sie einen Regler weiter, um zu sehen, wie stark der Fondsverlauf auf einen einzelnen Hebel reagiert.";
+      document.getElementById("hinweis").textContent = "Parameter angepasst: kein Szenario aktiv.";
+    }
+  }
+
   /* ---------------- Regler (FR-016, FR-017) ----------------
      Nur Darstellung: die Werte gehören dem Kern (NFR-002). Reglerwert =
      Modellwert × faktor; Bereich und Schrittweite sind Tabelle 1 und damit
@@ -303,6 +353,8 @@
     reglerFelder.set(r.key, input);
     input.addEventListener("input", () => {
       parameter[r.key] = parseFloat(input.value) / r.faktor;
+      aktivesSzenario = null;
+      tabsMarkieren();
       reglerBeschriften(r);
       neuRechnen();
     });
@@ -329,14 +381,11 @@
     chartsZeichnen();
   }
 
-  /* Reset auf die Kern-Defaults (C-002, Tabelle 1): Standardobjekt des Kerns
-     ist die einzige Quelle der Ausgangswerte. */
+  /* Reset und Start laden das erste Szenario («BSV-Basis» = Kern-Defaults,
+     C-002/Tabelle 1): ein einziger Weg für Reglerstellung und Neuberechnung. */
   document.getElementById("reset").addEventListener("click", () => {
-    Object.assign(parameter, MODUL.standard);
-    reglerSetzen();
-    neuRechnen();
+    szenarioLaden(MODUL.szenarien[0].id);
   });
 
-  reglerSetzen();
-  neuRechnen();
+  szenarioLaden(MODUL.szenarien[0].id);
 })();
