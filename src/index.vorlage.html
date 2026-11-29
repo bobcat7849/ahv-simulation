@@ -80,6 +80,40 @@
        mit; der 2040-Hinweis bleibt Erklärtext der Schale. -->
   <p class="fussnote">Referenzpunkte: <span id="bsvQuelle"></span>. Der BSV-Punkt 2040 ist stark gerundet und trendbrechend (Wachstumsbruch 2035→2040); Abweichungen dort sind erwartbar.</p>
 
+  <!-- Jahrestabelle (FR-021, FR-010): der Kopf ist Seitentext, die Zeilen
+       schreibt src/anwendung.js nach jedem Rechenlauf in #tabellenKörper. -->
+  <h2 class="nur-projektion">Jahrestabelle (alle fünf Jahre)</h2>
+  <div class="tabellen-karte nur-projektion">
+    <table>
+      <thead>
+        <tr>
+          <th>Jahr</th>
+          <th>65+ (Mio.)</th>
+          <th>Beiträge</th>
+          <th>MWST</th>
+          <th>Bund</th>
+          <th>Erträge</th>
+          <th>Einnahmen</th>
+          <th>Ausgaben</th>
+          <th>Saldo</th>
+          <th>Fonds</th>
+          <th>Nötiger Satz</th>
+        </tr>
+      </thead>
+      <tbody id="tabellenKörper"></tbody>
+    </table>
+  </div>
+  <!-- Formelblock (FR-026, NFR-002): prototypgleich, macht die Rechenwege
+       transparent. Geldwerte in Mrd. Franken wie in der Tabelle. -->
+  <div class="formeln nur-projektion">
+    Alle Geldwerte in Mrd. Franken.<br>
+    <code>Ausgaben = Bezüger 65+ × Ø-Rente × 13/12</code><br>
+    <code>Einnahmen = Satz × Lohnmasse + MWST-Punkt × 4'842 Mio. (2.5 %/Jahr) + Bundesanteil × Ausgaben + Rendite × Fonds</code><br>
+    <code>Fonds(t+1) = Fonds(t) + Einnahmen − Ausgaben</code><br>
+    <code>Nötiger Satz = (Ausgaben − MWST − Bundesbeitrag − Fondsertrag) / Lohnmasse</code><br>
+    <code>Ausgleichssatz: konstanter Satz, Fonds Ende 2065 = Fonds Start (Bisektion)</code>
+  </div>
+
 </div>
 <!--@modell-->
 <!--@anwendung-->

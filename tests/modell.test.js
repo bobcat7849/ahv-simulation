@@ -376,3 +376,19 @@ test("T04-3 Schalen-Regler decken genau die Kern-Standardschlüssel (FR-016, NFR
   assert.deepEqual(schalenKeys.sort(), Object.keys(MODELL.standard).sort(),
     "Schalen-Regler und Kern-Standardobjekt tragen dieselben neun Schlüssel");
 });
+
+/* T05-1: Szenario-Erklärtexte bleiben in der Schale (design.md §3.3), ihre
+   Schlüssel sind aber die Kern-Ids. Diese Textprüfung fängt Drift, wenn ein
+   Szenario im Kern umbenannt oder ergänzt wird — dieselbe Naht-Mechanik wie
+   T04-3. */
+test("T05-1 Szenario-Texte der Schale decken genau die Kern-Szenarien (FR-018)", () => {
+  const quelle = require("node:fs").readFileSync(
+    require("node:path").resolve(__dirname, "../src/anwendung.js"), "utf8");
+  const start = quelle.indexOf("const SZENARIO_TEXTE = {");
+  const block = quelle.slice(start, quelle.indexOf("\n  };", start));
+  assert.ok(start > 0 && block.length > 0, "SZENARIO_TEXTE in der Schale gefunden");
+
+  const schalenKeys = [...block.matchAll(/^\s{4}([A-Za-z0-9_]+):\s*"/gm)].map(m => m[1]);
+  assert.deepEqual(schalenKeys.sort(), MODELL.szenarien.map(s => s.id).sort(),
+    "jede Kern-Szenario-Id hat genau einen Erklärtext in der Schale");
+});

@@ -1,7 +1,8 @@
 # Testdesign 05 — Jahrestabelle und Formelblock
 
 > Naht-Legende: **DOM** = manuelle Abnahme-Checkliste. Kein zusätzlicher Kern-Fall: jede Tabellenspalte ist ein Feld von `simuliere().jahre[]`, das in Ticket 01 bereits mit Orakel gepinnt ist (T01-1/6/7/12) — hier doppeln hiesse Cross-Layer-Duplikation (Testkonvention: dasselbe Verhalten an genau einer Naht prüfen).
-> Abhängigkeit: Ticket 01 und 03 müssen zuerst existieren. Ticket 05 ist blocked-by 03.
+> Nachtrag 2026-11-29 (Review): Umsetzung ergänzte über diese Naht hinaus **T05-1** (Text-zu-Id-Prüfung Szenario-Texte ↔ Kern-Ids) — formalisiert in test-designs/04:24, Mechanik identisch zur T04-3-Artefakt-Naht.
+> Abhängigkeit: Ticket 01 und 03 müssen zuerst existieren. Ticket 05 ist blocked-by 03. Zeilenraster-Delta: bewusst 2026 + Kalenderfünfer + 2065 statt Prototyp-Raster ((jahr−2026) % 5 → 2031/2036/…, prototype-ahv-finanzierung.html:1031), weil FR-021 und M05-1 das Fünfjahresraster verlangen; dokumentiert im Codekommentar.
 
 ## Testfälle DOM manuell
 

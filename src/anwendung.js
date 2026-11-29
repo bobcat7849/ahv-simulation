@@ -1,15 +1,16 @@
 /* ============================================================================
    SCHALE — dünne Hülle, kennt den Kern nur über AHV_MODELL. Im Artefakt gilt
    die Skript-Reihenfolge Kern vor Schale (globales lexikalisches Binding).
-   Stand Ticket 04: Kennzahlen, die sechs Verlaufsdiagramme der Projektion
+   Stand Ticket 05: Kennzahlen, die sechs Verlaufsdiagramme der Projektion
    (Inline-SVG, BSV-Marker, Erschöpfungslinie, Fussnote), die neun Regler
-   mit Live-Neuberechnung und die drei geführten Szenarien (FR-018). Die
-   Seitenvorlage trägt Karten, Legenden, Szenario-Bühne und den Reset-Knopf;
-   diese Schale baut Reglerfelder und Szenario-Tabs, füllt die SVG-Flächen und
-   den Quellentext der Fussnote.
+   mit Live-Neuberechnung, die drei geführten Szenarien (FR-018) und die
+   Jahrestabelle (FR-021). Die Seitenvorlage trägt Karten, Legenden,
+   Szenario-Bühne, Tabellenkopf, Formelblock und den Reset-Knopf; diese
+   Schale baut Reglerfelder, Szenario-Tabs und Tabellenzeilen, füllt die
+   SVG-Flächen und den Quellentext der Fussnote.
    Reglerbereiche (FR-016, Tabelle 1) setzt allein die Schale durch: die
    input-Elemente begrenzen den Wert, der Kern klampft nicht (NFR-003).
-   Jahrestabelle (05) und Historie (06) folgen.
+   Die Historie (06) folgt.
    ============================================================================ */
 (() => {
   "use strict";
@@ -227,6 +228,34 @@
     });
   }
 
+  /* ---------------- Jahrestabelle (FR-021, FR-010) ----------------
+     Spalten sind Felder von simuliere().jahre[] (design.md §3.4); die Zahlen
+     selbst sind in den Kern-Tests gepinnt. Zeilen: Startjahr, jedes fünfte
+     Kalenderjahr und 2065 (FR-021). Negative Salden und Fondsstände sind
+     Schulden und werden wie im Prototyp hervorgehoben. */
+  const ZEILEN_RASTER = j => j.jahr === 2026 || j.jahr % 5 === 0 || j.jahr === 2065;
+
+  function tabelleZeichnen() {
+    document.getElementById("tabellenKörper").innerHTML = ergebnis.jahre
+      .filter(ZEILEN_RASTER)
+      .map(j => {
+        const schuld = wert => (wert < 0 ? ' class="schulden"' : "");
+        return "<tr>" +
+          "<td>" + j.jahr + "</td>" +
+          "<td>" + fmt1.format(j.bevoelkerung65plus / 1e6) + "</td>" +
+          "<td>" + fmt1.format(mrd(j.beitraege)) + "</td>" +
+          "<td>" + fmt1.format(mrd(j.mwst)) + "</td>" +
+          "<td>" + fmt1.format(mrd(j.bund)) + "</td>" +
+          "<td>" + fmt1.format(mrd(j.ertraege)) + "</td>" +
+          "<td>" + fmt1.format(mrd(j.einnahmen)) + "</td>" +
+          "<td>" + fmt1.format(mrd(j.ausgaben)) + "</td>" +
+          "<td" + schuld(j.saldo) + ">" + fmt1.format(mrd(j.saldo)) + "</td>" +
+          "<td" + schuld(j.fonds) + ">" + fmt1.format(mrd(j.fonds)) + "</td>" +
+          "<td>" + fmt1.format(satz(j.noetigerSatz)) + " %</td>" +
+          "</tr>";
+      }).join("");
+  }
+
   /* ---------------- Geführte Szenarien (FR-018) ----------------
      Die Szenariowerte gehören dem Kern (MODUL.szenarien, FR-018); die
      Erklärtexte sind Anzeige und damit Eigentum dieser Schale (design.md §3.3),
@@ -372,13 +401,15 @@
     });
   }
 
-  /* Ein Rechenweg für Start, Reglerbewegung und Reset (FR-019): Kennzahlen und
-     alle sechs Diagramme folgen dem Parameterobjekt, ohne Seitenneuladen. */
+  /* Ein Rechenweg für Start, Reglerbewegung, Szenario und Reset (FR-019):
+     Kennzahlen, alle sechs Diagramme und die Jahrestabelle folgen dem
+     Parameterobjekt, ohne Seitenneuladen. */
   function neuRechnen() {
     ergebnis = MODUL.simuliere(parameter);
     ausgleich = MODUL.ausgleichssatz(parameter);
     kennzahlenZeichnen();
     chartsZeichnen();
+    tabelleZeichnen();
   }
 
   /* Reset und Start laden das erste Szenario («BSV-Basis» = Kern-Defaults,
