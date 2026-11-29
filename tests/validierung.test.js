@@ -36,6 +36,23 @@ test("T01-3 Quellenwächter der BSV-Referenz (C-003, FR-023, NFR-004)", () => {
   `Quellenstring umgeankert: "${MODELL.bsvReferenz.quelle}"`);
 });
 
+test("T02-1 BSV_REF-Datenintegrität: vier Marker, drei Grössen (FR-022, FR-023, C-003)", () => {
+  const punkte = MODELL.bsvReferenz.punkte;
+
+  assert.deepEqual(Object.keys(punkte).map(Number), [2026, 2030, 2035, 2040],
+    "genau vier BSV-Punkte, aufsteigend");
+
+  for (const jahr of [2026, 2030, 2035, 2040]) {
+    const punkt = punkte[jahr];
+    assert.deepEqual(Object.keys(punkt).sort(), ["ausgaben", "einnahmen", "fonds"],
+      `${jahr}: Fondsstand, Ausgaben, Einnahmen`);
+    for (const feld of ["fonds", "ausgaben", "einnahmen"]) {
+      assert.ok(Number.isFinite(punkt[feld]) && punkt[feld] > 0,
+        `${jahr}.${feld} muss ein positiver CHF-Mio-Wert sein (ist ${punkt[feld]})`);
+    }
+  }
+});
+
 test("T01-4 Determinismus: reine Funktion (NFR-003)", () => {
   const eins = JSON.stringify(MODELL.simuliere({}));
   const zwei = JSON.stringify(MODELL.simuliere({}));

@@ -21,11 +21,54 @@
   <h2>Kennzahlen über den Horizont</h2>
   <div class="kennzahlen" id="kennzahlen"></div>
 
+  <!-- Stellschrauben: Gerüst aus Ticket 01. Die neun Regler (FR-016/017)
+       folgen in Ticket 03; bis dahin rechnet die Seite mit den Kern-Defaults. -->
   <h2>Stellschrauben</h2>
   <div class="regler" id="regler"></div>
 
   <h2>Verlauf</h2>
-  <div class="charts" id="charts"></div>
+  <div class="charts">
+    <div class="karte">
+      <h3>Fondsstand</h3>
+      <div class="untertitel">Ausgleichsfonds der AHV, Mrd. Franken, Stand Ende Jahr</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Fondsstand</span><span><i class="kreis" style="background:#a8412c"></i>BSV 2026–2035</span><span><i class="kreis" style="border:1.5px solid #a8412c"></i>BSV 2040 (stark gerundet, trendbrechend)</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
+      <div id="chartFonds"></div>
+    </div>
+    <div class="karte">
+      <h3>Ausgaben</h3>
+      <div class="untertitel">Ausgaben der AHV, Mrd. Franken</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Ausgaben</span><span><i class="kreis" style="background:#a8412c"></i>BSV 2026–2035</span><span><i class="kreis" style="border:1.5px solid #a8412c"></i>BSV 2040 (stark gerundet, trendbrechend)</span></div>
+      <div id="chartAusgaben"></div>
+    </div>
+    <div class="karte">
+      <h3>Einnahmen</h3>
+      <div class="untertitel">Beiträge, MWST, Bund und Fondsertrag, Mrd. Franken</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Einnahmen</span><span><i class="kreis" style="background:#a8412c"></i>BSV 2026–2035</span><span><i class="kreis" style="border:1.5px solid #a8412c"></i>BSV 2040 (stark gerundet, trendbrechend)</span></div>
+      <div id="chartEinnahmen"></div>
+    </div>
+    <div class="karte">
+      <h3>Jahressaldo</h3>
+      <div class="untertitel">Einnahmen minus Ausgaben, Mrd. Franken</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Saldo</span><span><i class="punkt" style="background:#cfcac1"></i>Null-Linie</span></div>
+      <div id="chartSaldo"></div>
+    </div>
+    <div class="karte">
+      <h3>Finanzierungsnötiger Beitragssatz</h3>
+      <div class="untertitel">Prozent der Lohnmasse, mit gewähltem Satz verglichen</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>Nötiger Satz</span><span><i class="punkt" style="background:var(--tinte)"></i>Gewählter Satz</span></div>
+      <div id="chartSatz"></div>
+    </div>
+    <div class="karte">
+      <h3>Bevölkerung nach Alter</h3>
+      <div class="untertitel">Millionen Personen, 20–64 im Erwerbsalter und 65+</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>65+</span><span><i class="punkt" style="background:var(--tinte)"></i>20–64</span></div>
+      <div id="chartBevoelkerung"></div>
+    </div>
+  </div>
+  <!-- Quellentext aus dem Kern: src/anwendung.js setzt #bsvQuelle beim Start
+       auf bsvReferenz.quelle. So zieht ein Re-Ankern des Kerns die Fussnote
+       mit; der 2040-Hinweis bleibt Erklärtext der Schale. -->
+  <p class="fussnote">Referenzpunkte: <span id="bsvQuelle"></span>. Der BSV-Punkt 2040 ist stark gerundet und trendbrechend (Wachstumsbruch 2035→2040); Abweichungen dort sind erwartbar.</p>
 
 </div>
 <!--@modell-->
