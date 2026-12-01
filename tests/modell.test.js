@@ -230,7 +230,7 @@ test("T01-12 Kennzahlen-Feldset, Karten-Orakel und Fonds-Rekursion (FR-009, FR-0
     `kartenFondsEnde = ${kennzahlen.fondsEnde}, Orakel −703'299,8 Mio`);
 });
 
-/* T03-1 prüft die Verkabelung der neun Schalen-Regler: jeder Hebelwert muss im
+/* T03-1 prüft die Verkabelung der zehn Schalen-Regler: jeder Hebelwert muss im
    Kern ankommen und das Ergebnis bewegen. Die Schale selbst bleibt manuell
    (M03-1…M03-3, design.md §5). */
 const HEBEL = [
@@ -240,6 +240,7 @@ const HEBEL = [
   ["rendite", 0.04],
   ["migration", 150000],
   ["lebenserwartungPlus", 5],
+  ["rentenalter", 70],
   ["lohnwachstum", 0.025],
   ["preisindex", 0.02],
   ["geburten", 100000]
@@ -259,7 +260,7 @@ const geaenderteFelder = (links, rechts) => {
   return felder;
 };
 
-test("T03-1 Hebel-Wirksamkeit und Orthogonalität der neun Regler (FR-016, FR-017, NFR-003)", () => {
+test("T03-1 Hebel-Wirksamkeit und Orthogonalität der zehn Regler (FR-016, FR-017, NFR-003)", () => {
   const basis = MODELL.simuliere({});
 
   // (a) Jeder Hebel allein bewegt mindestens ein Jahresfeld: der Schlüssel ist
@@ -374,7 +375,7 @@ test("T04-3 Schalen-Regler decken genau die Kern-Standardschlüssel (FR-016, NFR
 
   const schalenKeys = [...block.matchAll(/key:\s*"([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(schalenKeys.sort(), Object.keys(MODELL.standard).sort(),
-    "Schalen-Regler und Kern-Standardobjekt tragen dieselben neun Schlüssel");
+    "Schalen-Regler und Kern-Standardobjekt tragen dieselben zehn Schlüssel");
 });
 
 /* T05-1: Szenario-Erklärtexte bleiben in der Schale (design.md §3.3), ihre
@@ -391,4 +392,74 @@ test("T05-1 Szenario-Texte der Schale decken genau die Kern-Szenarien (FR-018)",
   const schalenKeys = [...block.matchAll(/^\s{4}([A-Za-z0-9_]+):\s*"/gm)].map(m => m[1]);
   assert.deepEqual(schalenKeys.sort(), MODELL.szenarien.map(s => s.id).sort(),
     "jede Kern-Szenario-Id hat genau einen Erklärtext in der Schale");
+});
+
+/* T-R1…T-R4: der Rentenalter-Regler. Die Startbevölkerung wird nur aus
+   MODELL.kalibrierung abgeleitet (gleiche Kohortenaufteilung wie
+   bevoelkerungStart im Kern), nie als Zahlenreihe abgetippt. */
+const START_POP = (() => {
+  const KAL = MODELL.kalibrierung;
+  const pop = new Array(KAL.maxAlter + 1).fill(0);
+  KAL.bevoelkerung5J.forEach((tausend, i) => {
+    const start = i * 5;
+    const anzahl = Math.min(5, KAL.maxAlter + 1 - start);
+    for (let k = 0; k < anzahl; k++) pop[start + k] = (tausend * 1000) / anzahl;
+  });
+  return pop;
+})();
+
+const bandSumme = (pop, von, bis) => {
+  let s = 0;
+  for (let x = von; x <= bis; x++) s += pop[x];
+  return s;
+};
+
+test("T-R1 Default-Äquivalenz: rentenalter 65 ist der Default (NFR-003)", () => {
+  assert.deepEqual(MODELL.simuliere({}), MODELL.simuliere({ rentenalter: 65 }),
+    "simuliere({}) und simuliere({rentenalter: 65}) müssen identisch sein");
+});
+
+test("T-R2 Richtung: Ausgaben fallen, Erwerbstätige steigen mit dem Rentenalter (FR-004, FR-006)", () => {
+  const werte = [];
+  for (let rentenalter = 62; rentenalter <= 70; rentenalter++) {
+    werte.push(jahr(MODELL.simuliere({ rentenalter }).jahre, 2026));
+  }
+
+  for (let i = 1; i < werte.length; i++) {
+    const alt = 61 + i;
+    const neu = 62 + i;
+    assert.ok(werte[i].ausgaben < werte[i - 1].ausgaben,
+      `${alt}→${neu}: Ausgaben müssen streng fallen (${werte[i - 1].ausgaben} → ${werte[i].ausgaben})`);
+    assert.ok(werte[i].erwerbstaetige > werte[i - 1].erwerbstaetige,
+      `${alt}→${neu}: Erwerbstätige müssen streng steigen (${werte[i - 1].erwerbstaetige} → ${werte[i].erwerbstaetige})`);
+  }
+
+  assert.deepEqual(werte[3], jahr(MODELL.simuliere({}).jahre, 2026),
+    "Default 65 liegt auf derselben Kurve");
+});
+
+test("T-R3 Bezügerbasis und konstante Ausgaben je Rentner (FR-006)", () => {
+  const KAL = MODELL.kalibrierung;
+  for (const rentenalter of [62, 70]) {
+    const j = jahr(MODELL.simuliere({ rentenalter }).jahre, 2026);
+    const erwartet = bandSumme(START_POP, rentenalter, KAL.maxAlter);
+    assert.equal(j.bevoelkerung65plus, erwartet,
+      `Rentenalter ${rentenalter}: Bezüger 2026 = Summe der Startbevölkerung ab ${rentenalter}`);
+
+    // Kalibrierkonstanz: 30'700 CHF je Rentner bleiben bei jedem Rentenalter
+    // unverändert (keine Reskalierung mit 65/rentenalter), 13/12 ab 2026.
+    assert.equal(j.ausgaben, erwartet * KAL.renteStart * (13 / 12) / 1e6,
+      `Rentenalter ${rentenalter}: Ausgaben 2026 = Bezüger × ${KAL.renteStart} CHF × 13/12`);
+  }
+});
+
+test("T-R4 Arbeitende teilen sich die Bande am Rentenalter (FR-004)", () => {
+  const KAL = MODELL.kalibrierung;
+  const rentenalter = 67;
+  const j = jahr(MODELL.simuliere({ rentenalter }).jahre, 2026);
+  const erwartet = bandSumme(START_POP, 15, rentenalter - 1) * KAL.erwerbsquote1564
+    + bandSumme(START_POP, rentenalter, KAL.maxAlter) * KAL.erwerbsquote65plus;
+
+  assert.equal(j.erwerbstaetige, erwartet,
+    `Rentenalter ${rentenalter}: Arbeitende 2026 = (15–66) × 0,87 + (67–95) × 0,13`);
 });

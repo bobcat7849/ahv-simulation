@@ -4,7 +4,7 @@
    Stand Ticket 06: Kennzahlen, die sechs Verlaufsdiagramme der Projektion
    (Inline-SVG, BSV-Marker, Erschöpfungslinie, Fussnote), der Umschalter
    Historie/Projektion mit der amtlichen Reihe 1948–2025 samt Meilensteinen,
-   die neun Regler mit Live-Neuberechnung, die drei geführten Szenarien
+   die zehn Regler mit Live-Neuberechnung, die drei geführten Szenarien
    (FR-018) und die Jahrestabelle (FR-021). Die Seitenvorlage trägt Karten,
    Legenden, Szenario-Bühne, Tabellenkopf, Formelblock und den Reset-Knopf;
    diese Schale baut Reglerfelder, Szenario-Tabs und Tabellenzeilen, füllt die
@@ -470,6 +470,12 @@
       min: 0, max: 16, step: 1,
       anzeige: v => "+" + fmt1.format(v) + " Jahre",
       spanne: ["+0", "+8 Jahre"]
+    },
+    {
+      key: "rentenalter", label: "Rentenalter", faktor: 1,
+      min: 62, max: 70, step: 1,
+      anzeige: v => fmt0.format(v) + " Jahre",
+      spanne: ["62", "70"]
     },
     {
       key: "lohnwachstum", label: "Lohnwachstum", faktor: 1000,

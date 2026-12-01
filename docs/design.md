@@ -22,7 +22,7 @@ Node (Entwicklung und Tests — NFR-004)
 
 Datenfluss (in beiden Umgebungen identisch):
   Regler / Szenario / Modus
-     → Parameterobjekt (neun Hebel, FR-016)
+     → Parameterobjekt (zehn Hebel, FR-016)
      → AHV_MODELL.simuliere(p)        → { jahre[40], kennzahlen, parameter }
      → AHV_MODELL.ausgleichssatz(p)   → { wert | grenze, grenzeWert }
      → UI: Kennzahlen, Charts, Tabelle (ohne Seitenneuladen, FR-019)
@@ -61,11 +61,11 @@ Datenfluss (in beiden Umgebungen identisch):
 | Export | Vertrag |
 |---|---|
 | `kalibrierung` (KAL) | feste Modellgrössen, je Wert Begründung oder Quelle (NFR-002); read-only |
-| `standard` (STANDARD) | die neun Regler-Defaults in einem eigenen Objekt (NFR-002, C-002, Tabelle 1) |
+| `standard` (STANDARD) | die zehn Regler-Defaults in einem eigenen Objekt (NFR-002, C-002, Tabelle 1) |
 | `szenarien` (SZENARIEN) | `id`, `titel`, `params` je FR-018; Erklärtexte bleiben in der Schale |
 | `bsvReferenz` (BSV_REF) | Quelle + BSV-Punkte (C-003); Anzeige (FR-022/023) und NFR-004-Orakel |
 | `historie` (HISTORIE) | amtliche Reihe + Meilensteine (FR-025, C-003); reine Anzeige |
-| `simuliere(eingaben)` | Eingabe = Teilmenge der neun Hebel; fehlende Schlüssel fallen auf STANDARD zurück (validierte Prototyp-Semantik); Rückgabe `{ jahre[40], kennzahlen, parameter }` |
+| `simuliere(eingaben)` | Eingabe = Teilmenge der zehn Hebel; fehlende Schlüssel fallen auf STANDARD zurück (validierte Prototyp-Semantik); Rückgabe `{ jahre[40], kennzahlen, parameter }` |
 | `ausgleichssatz(eingaben)` | Rückgabe `{ wert \| grenze, grenzeWert }` (FR-013/014) |
 
 Der Kern **klampft nicht und validiert nicht**: Reglerbereiche (FR-016, Tabelle 1) sind UI-Politik. Bewusst akzeptierte Konsequenz: `simuliere` nimmt Werte ausserhalb der Reglerbereiche an — so bleiben die FR-014-Grenzzweige ohne Testöffnung im Kern prüfbar (§3.5).
@@ -80,7 +80,7 @@ Der Kern **klampft nicht und validiert nicht**: Reglerbereiche (FR-016, Tabelle 
 
 ### 3.1 STANDARD — Regler-Defaults (eigenes Objekt, NFR-002)
 
-Die neun Schlüssel `beitragssatz`, `mwstPunkte`, `bundesanteil`, `rendite`, `migration`, `lohnwachstum`, `preisindex`, `lebenserwartungPlus`, `geburten` entsprechen eins zu eins den Hebeln der Tabelle 1 (FR-016); Defaults, Bereiche und die Trennung Teuerung/Geburten (FR-017) stehen in requirements.md, nicht hier. Nicht gesetzliche Defaults tragen ihre Begründung im Code-Kommentar (NFR-002).
+Die zehn Schlüssel `beitragssatz`, `mwstPunkte`, `bundesanteil`, `rendite`, `migration`, `lohnwachstum`, `preisindex`, `lebenserwartungPlus`, `rentenalter`, `geburten` entsprechen eins zu eins den Hebeln der Tabelle 1 (FR-016); Defaults, Bereiche und die Trennung Teuerung/Geburten (FR-017) stehen in requirements.md, nicht hier. `rentenalter` trennt die Erwerbsbevölkerung (15 bis Rentenalter−1, Quote 0,87) von den Rentnern (ab Rentenalter, Quote 0,13; Ausgabenbasis nach FR-006); bei Default 65 bleiben alle Werte unverändert. Nicht gesetzliche Defaults tragen ihre Begründung im Code-Kommentar (NFR-002).
 
 ### 3.2 KAL — Kalibrierung (NFR-002)
 
@@ -103,7 +103,7 @@ Werte und Begründung der drei geführten Szenarien (inklusive des bewusst fehle
 | Feld | Einheit | Anforderung |
 |---|---|---|
 | `jahr` | — | FR-001 |
-| `bevoelkerung65plus` / `bevoelkerung2064` | Personen | FR-006-Basis / Anzeige |
+| `bevoelkerung65plus` / `bevoelkerung2064` | Personen | Bevölkerung ab Rentenalter (Feldname aus Prototyp-Parität) / Anzeige |
 | `erwerbstaetige` | Personen | FR-004 |
 | `lohnmasse` | CHF Mio | FR-005 |
 | `renteJahr` | CHF | FR-006/007 |
@@ -147,7 +147,7 @@ Priorität nach Risiko: was zuerst stillbrechen kann, bekommt den ersten Test. J
 | **Moduswechsel Historie/Projektion** (FR-024/025) | Schale zeigt im falschen Modus die falsche Datenquelle | Datenintegrität automatisiert: HISTORIE 17 Stützjahre aufsteigend 1948–2025, Werte ≥ 0, 8 Meilensteine; das Umschalten selbst folgt dem validierten Prototypmuster (nur drei Kurvenkarten tauschen) und wird manuell geprüft (Abnahme-Checkliste) | Node (Daten) + manuell (DOM) |
 | **13. Rente** (FR-007, OQ-005) | Faktor doppelt oder fehlend | renteJahr(2026) = 33'258; ausgaben(2026) = 58'534,7 Mio | Node |
 | **Index-/MWST-Pfade** (FR-006/011) | Pfadformeln driften beim Umbau | mwst(t) = punkte × 4'842 × 1,025^(t−2026); rente(t) = 30'700 × Π(1 + 0,5·preis + 0,5·lohn) — je Jahr exakt | Node |
-| **Demografie-Hebel** (FR-002/003) | Altersverschiebung wirkt in falscher Richtung oder Rate | 65+(2065) wächst monoton in lebenserwartungPlus: LE+0 3,0 → LE+3 3,3 → LE+8 3,8 Mio | Node |
+| **Demografie-Hebel** (FR-002/003) | Altersverschiebung wirkt in falscher Richtung oder Rate | Bevölkerung ab Rentenalter (2065) wächst monoton in lebenserwartungPlus: LE+0 3,0 → LE+3 3,3 → LE+8 3,8 Mio | Node |
 | **Szenariowerte** (FR-018) | Tabellenwerte weichen von requirements ab | `szenarien` wörtlich gegen FR-018; Basis = STANDARD | Node |
 | **Szenario-Sprung** (FR-018) | Tab-Klick setzt falsche Regler oder rechnet mit abweichenden Werten nach | Szenario-Kennzahlen (Messung 29.11.2026, gemessen am Prototypkern HEAD 0a43320, unverändert seit 8709829; via `simuliere(params)`/`ausgleichssatz(params)`): Basis = Defaults — Erschöpfungsjahr 2040, nötiger Satz 13,5 %, Ausgleichssatz 10,762 %, Fonds Ende −703'299,8 Mio; Reformpaket — Erschöpfungsjahr 2059, nötiger Satz 12,9 %, Ausgleichssatz 9,850 %, Fonds Ende −200'155,9 Mio; Alterung verschärft — Erschöpfungsjahr 2038, nötiger Satz 15,2 %, Ausgleichssatz 11,559 %, Fonds Ende −888'760,9 Mio | Node |
 | **Artefakt** (NFR-001) | index.html enthält doch eine externe Referenz oder driftet von src/ | Offline-Scan (kein `http(s)://`, kein externes `src=`/`href=`/`@import`); Frische: Rebuild byte-identisch | Node |
@@ -164,6 +164,6 @@ Die entschiedenen Grenzen — keine Umwertungs-/Kursgewinne (OQ-001), 2040 kein 
 | Startbevölkerung aus gerundeten 5-Jahres-Bändern, Summe ≈ 9,0 statt 8,96 Mio (FR-002) | ≈ +0,4 % Niveaufehler im Startjahr, demografisch rasch verwaschen | KAL-Kommentar; 2026-Anker trotzdem ±0,1 % |
 | Sterbetafel als Band-Tabelle, Lebenserwartung ≈ 83 | Altersdetail grob; Gesamtausgaben robust (Index gekoppelt) | LE-Regler als exakte Altersverschiebung (FR-003) |
 | MWST wächst 2,5 % p.a. entkoppelt von der Teuerung (FR-011) | bei Teuerung ≠ 2,5 % driftet der MWST-Anteil über 40 Jahre | bewusste Kalibrierwahl, benannt (NFR-002) |
-| Frauen 64 / Männer 65 als «65+» zusammengefasst | Bezügerbasis minimal verzerrt; mit AHV 21 klein | vom Proxy 30'700 geschluckt |
+| Frauen 64 / Männer 65 als eine Rentenalter-Schwelle zusammengefasst | Bezügerbasis minimal verzerrt; mit AHV 21 klein | vom Proxy 30'700 geschluckt |
 
 **Aussagegrenze:** Der Simulator zeigt Grössenordnung und Hebelwirkung im nominalen 2026–2065, keine Prognose. Seine Aussagen gelten relativ zur kalibrierten Basis (NFR-004); Nachkalibrierung ist ein KAL/BSV_REF-Edit plus Validierungslauf (§4), kein Umbau.

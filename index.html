@@ -158,7 +158,7 @@
   <h2 class="nur-projektion">Kennzahlen über den Horizont</h2>
   <div class="kennzahlen nur-projektion" id="kennzahlen"></div>
 
-  <!-- Stellschrauben: die neun Reglerfelder (FR-016/017, Bereiche nach Tabelle 1)
+  <!-- Stellschrauben: die zehn Reglerfelder (FR-016/017, Bereiche nach Tabelle 1)
        baut src/anwendung.js in #regler; der Knopf stellt die Kern-Defaults her. -->
   <h2 class="nur-projektion">Stellschrauben</h2>
   <div class="regler nur-projektion" id="regler"></div>
@@ -210,8 +210,8 @@
     </div>
     <div class="karte nur-projektion">
       <h3>Bevölkerung nach Alter</h3>
-      <div class="untertitel">Millionen Personen, 20–64 im Erwerbsalter und 65+</div>
-      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>65+</span><span><i class="punkt" style="background:var(--tinte)"></i>20–64</span></div>
+      <div class="untertitel">Millionen Personen, 20–64 im Erwerbsalter und ab Rentenalter</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>ab Rentenalter</span><span><i class="punkt" style="background:var(--tinte)"></i>20–64</span></div>
       <div id="chartBevoelkerung"></div>
     </div>
   </div>
@@ -232,7 +232,7 @@
       <thead>
         <tr>
           <th>Jahr</th>
-          <th>65+ (Mio.)</th>
+          <th>Rentner (ab Rentenalter, Mio.)</th>
           <th>Beiträge</th>
           <th>MWST</th>
           <th>Bund</th>
@@ -251,7 +251,7 @@
        transparent. Geldwerte in Mrd. Franken wie in der Tabelle. -->
   <div class="formeln nur-projektion">
     Alle Geldwerte in Mrd. Franken.<br>
-    <code>Ausgaben = Bezüger 65+ × Ø-Rente × 13/12</code><br>
+    <code>Ausgaben = Bezüger ab Rentenalter (Default 65) × Ø-Rente × 13/12</code><br>
     <code>Einnahmen = Satz × Lohnmasse + MWST-Punkt × 4'842 Mio. (2.5 %/Jahr) + Bundesanteil × Ausgaben + Rendite × Fonds</code><br>
     <code>Fonds(t+1) = Fonds(t) + Einnahmen − Ausgaben</code><br>
     <code>Nötiger Satz = (Ausgaben − MWST − Bundesbeitrag − Fondsertrag) / Lohnmasse</code><br>
@@ -283,7 +283,7 @@ const AHV_MODELL = (() => {
 
     fondsStart: 60359,        // CHF Mio, Ausgleichsfonds der AHV, Stand Beginn 2026 (= Ende 2025); amtliche Reihe 2025 = 60,36 Mrd. Ende 2026 wird simuliert (60'120 Mio), nicht als Startwert verwendet.
     lohnStart: 86500,         // CHF Bruttolohn je Erwerbstätigen und Jahr; gerundeter Kalibrierwert auf Lohnniveau 2026, keine Quelle hinterlegt (NFR-002).
-    renteStart: 30700,        // Ausgaben je 65+-Einwohner, HE und Verwaltung enthalten (Kalibrierwert, keine echte Ø-Rente). Basissatz ohne 13. Rente; der Faktor 13/12 schlägt ab 2026 auf.
+    renteStart: 30700,        // Ausgaben je Rentner (Bevölkerung ab Rentenalter), kalibriert für Rentenalter 65; HE und Verwaltung enthalten (Kalibrierwert, keine echte Ø-Rente). Basissatz ohne 13. Rente; der Faktor 13/12 schlägt ab 2026 auf.
     mwstMioProPunkt: 4842,    // CHF Mio MWST-Ertrag je Prozentpunkt, Basis 2026
     mwstWachstum: 0.025,      // MWST-Ertrag wächst nominal 2.5 %/Jahr, entkoppelt von der Teuerung (Kalibrierwert)
     dreizehnteAbJahr: 2026,   // 13. AHV-Rente
@@ -308,8 +308,8 @@ const AHV_MODELL = (() => {
       [0, 19, 0.15], [20, 39, 0.55], [40, 64, 0.28], [65, 95, 0.02]
     ],
 
-    erwerbsquote1564: 0.87,   // Erwerbstätige je Einwohner 15–64, über BFS-Quote: Grenzgänger und Selbständige fehlen im Kohortenmodell
-    erwerbsquote65plus: 0.13, // Erwerbstätige je Einwohner 65+; Kalibrierwert, keine amtliche Quelle hinterlegt (NFR-002)
+    erwerbsquote1564: 0.87,   // Erwerbstätige je Einwohner 15 bis Rentenalter−1, über BFS-Quote: Grenzgänger und Selbständige fehlen im Kohortenmodell
+    erwerbsquote65plus: 0.13, // Erwerbstätige je Einwohner ab Rentenalter; Kalibrierwert, keine amtliche Quelle hinterlegt (NFR-002)
 
     rentenindexPreis: 0.5,    // gemischter Rentenindex: 50 % Teuerung
     rentenindexLohn: 0.5      //                         50 % Lohn
@@ -364,7 +364,7 @@ const AHV_MODELL = (() => {
     ]
   };
 
-  /* ---- Die neun Stellschrauben. Alles andere ist Kalibrierung. ---- */
+  /* ---- Die zehn Stellschrauben. Alles andere ist Kalibrierung. ---- */
   const STANDARD = {
     beitragssatz: 0.087,        // Lohnbeitrag AN+AG zusammen
     mwstPunkte: 1.0,            // Prozentpunkte MWST-Anteil
@@ -374,6 +374,7 @@ const AHV_MODELL = (() => {
     lohnwachstum: 0.018,        // nominales Lohnwachstum p.a.
     preisindex: 0.010,          // Teuerung p.a.
     lebenserwartungPlus: 3,     // zusätzliche Jahre Lebenserwartung bis 2065
+    rentenalter: 65,            // Default = heutiges Rentenalter; Regler 62–70 (Tabelle 1)
     geburten: 82000             // Geburten p.a.
   };
 
@@ -434,9 +435,9 @@ const AHV_MODELL = (() => {
     return s;
   }
 
-  function erwerbstaetige(pop) {
-    return summe(pop, 15, 64) * KAL.erwerbsquote1564
-      + summe(pop, 65, KAL.maxAlter) * KAL.erwerbsquote65plus;
+  function erwerbstaetige(pop, rentenalter) {
+    return summe(pop, 15, rentenalter - 1) * KAL.erwerbsquote1564
+      + summe(pop, rentenalter, KAL.maxAlter) * KAL.erwerbsquote65plus;
   }
 
   /* Ein demografischer Jahresschritt: altern, sterben, gebären, zuwandern. */
@@ -479,9 +480,9 @@ const AHV_MODELL = (() => {
     for (let jahr = KAL.startJahr; jahr <= KAL.endJahr; jahr++) {
       const dreizehnter = jahr >= KAL.dreizehnteAbJahr ? 13 / 12 : 1;
 
-      const erwerb = erwerbstaetige(pop);
+      const erwerb = erwerbstaetige(pop, p.rentenalter);
       const lohnmasse = erwerb * lohn / 1e6;
-      const bezueger = summe(pop, 65, KAL.maxAlter);
+      const bezueger = summe(pop, p.rentenalter, KAL.maxAlter);
       const ausgaben = bezueger * rente * dreizehnter / 1e6;
 
       const beitraege = p.beitragssatz * lohnmasse;
@@ -496,7 +497,7 @@ const AHV_MODELL = (() => {
 
       jahre.push({
         jahr: jahr,
-        bevoelkerung65plus: bezueger,
+        bevoelkerung65plus: bezueger, // Bevölkerung ab Rentenalter (Feldname aus Prototyp-Parität beibehalten)
         bevoelkerung2064: summe(pop, 20, 64),
         erwerbstaetige: erwerb,
         lohnmasse: lohnmasse,
@@ -569,7 +570,7 @@ if (typeof module !== "undefined" && module.exports) {
    Stand Ticket 06: Kennzahlen, die sechs Verlaufsdiagramme der Projektion
    (Inline-SVG, BSV-Marker, Erschöpfungslinie, Fussnote), der Umschalter
    Historie/Projektion mit der amtlichen Reihe 1948–2025 samt Meilensteinen,
-   die neun Regler mit Live-Neuberechnung, die drei geführten Szenarien
+   die zehn Regler mit Live-Neuberechnung, die drei geführten Szenarien
    (FR-018) und die Jahrestabelle (FR-021). Die Seitenvorlage trägt Karten,
    Legenden, Szenario-Bühne, Tabellenkopf, Formelblock und den Reset-Knopf;
    diese Schale baut Reglerfelder, Szenario-Tabs und Tabellenzeilen, füllt die
@@ -1035,6 +1036,12 @@ if (typeof module !== "undefined" && module.exports) {
       min: 0, max: 16, step: 1,
       anzeige: v => "+" + fmt1.format(v) + " Jahre",
       spanne: ["+0", "+8 Jahre"]
+    },
+    {
+      key: "rentenalter", label: "Rentenalter", faktor: 1,
+      min: 62, max: 70, step: 1,
+      anzeige: v => fmt0.format(v) + " Jahre",
+      spanne: ["62", "70"]
     },
     {
       key: "lohnwachstum", label: "Lohnwachstum", faktor: 1000,

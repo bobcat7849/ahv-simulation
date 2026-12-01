@@ -21,7 +21,7 @@ const AHV_MODELL = (() => {
 
     fondsStart: 60359,        // CHF Mio, Ausgleichsfonds der AHV, Stand Beginn 2026 (= Ende 2025); amtliche Reihe 2025 = 60,36 Mrd. Ende 2026 wird simuliert (60'120 Mio), nicht als Startwert verwendet.
     lohnStart: 86500,         // CHF Bruttolohn je Erwerbstätigen und Jahr; gerundeter Kalibrierwert auf Lohnniveau 2026, keine Quelle hinterlegt (NFR-002).
-    renteStart: 30700,        // Ausgaben je 65+-Einwohner, HE und Verwaltung enthalten (Kalibrierwert, keine echte Ø-Rente). Basissatz ohne 13. Rente; der Faktor 13/12 schlägt ab 2026 auf.
+    renteStart: 30700,        // Ausgaben je Rentner (Bevölkerung ab Rentenalter), kalibriert für Rentenalter 65; HE und Verwaltung enthalten (Kalibrierwert, keine echte Ø-Rente). Basissatz ohne 13. Rente; der Faktor 13/12 schlägt ab 2026 auf.
     mwstMioProPunkt: 4842,    // CHF Mio MWST-Ertrag je Prozentpunkt, Basis 2026
     mwstWachstum: 0.025,      // MWST-Ertrag wächst nominal 2.5 %/Jahr, entkoppelt von der Teuerung (Kalibrierwert)
     dreizehnteAbJahr: 2026,   // 13. AHV-Rente
@@ -46,8 +46,8 @@ const AHV_MODELL = (() => {
       [0, 19, 0.15], [20, 39, 0.55], [40, 64, 0.28], [65, 95, 0.02]
     ],
 
-    erwerbsquote1564: 0.87,   // Erwerbstätige je Einwohner 15–64, über BFS-Quote: Grenzgänger und Selbständige fehlen im Kohortenmodell
-    erwerbsquote65plus: 0.13, // Erwerbstätige je Einwohner 65+; Kalibrierwert, keine amtliche Quelle hinterlegt (NFR-002)
+    erwerbsquote1564: 0.87,   // Erwerbstätige je Einwohner 15 bis Rentenalter−1, über BFS-Quote: Grenzgänger und Selbständige fehlen im Kohortenmodell
+    erwerbsquote65plus: 0.13, // Erwerbstätige je Einwohner ab Rentenalter; Kalibrierwert, keine amtliche Quelle hinterlegt (NFR-002)
 
     rentenindexPreis: 0.5,    // gemischter Rentenindex: 50 % Teuerung
     rentenindexLohn: 0.5      //                         50 % Lohn
@@ -102,7 +102,7 @@ const AHV_MODELL = (() => {
     ]
   };
 
-  /* ---- Die neun Stellschrauben. Alles andere ist Kalibrierung. ---- */
+  /* ---- Die zehn Stellschrauben. Alles andere ist Kalibrierung. ---- */
   const STANDARD = {
     beitragssatz: 0.087,        // Lohnbeitrag AN+AG zusammen
     mwstPunkte: 1.0,            // Prozentpunkte MWST-Anteil
@@ -112,6 +112,7 @@ const AHV_MODELL = (() => {
     lohnwachstum: 0.018,        // nominales Lohnwachstum p.a.
     preisindex: 0.010,          // Teuerung p.a.
     lebenserwartungPlus: 3,     // zusätzliche Jahre Lebenserwartung bis 2065
+    rentenalter: 65,            // Default = heutiges Rentenalter; Regler 62–70 (Tabelle 1)
     geburten: 82000             // Geburten p.a.
   };
 
@@ -172,9 +173,9 @@ const AHV_MODELL = (() => {
     return s;
   }
 
-  function erwerbstaetige(pop) {
-    return summe(pop, 15, 64) * KAL.erwerbsquote1564
-      + summe(pop, 65, KAL.maxAlter) * KAL.erwerbsquote65plus;
+  function erwerbstaetige(pop, rentenalter) {
+    return summe(pop, 15, rentenalter - 1) * KAL.erwerbsquote1564
+      + summe(pop, rentenalter, KAL.maxAlter) * KAL.erwerbsquote65plus;
   }
 
   /* Ein demografischer Jahresschritt: altern, sterben, gebären, zuwandern. */
@@ -217,9 +218,9 @@ const AHV_MODELL = (() => {
     for (let jahr = KAL.startJahr; jahr <= KAL.endJahr; jahr++) {
       const dreizehnter = jahr >= KAL.dreizehnteAbJahr ? 13 / 12 : 1;
 
-      const erwerb = erwerbstaetige(pop);
+      const erwerb = erwerbstaetige(pop, p.rentenalter);
       const lohnmasse = erwerb * lohn / 1e6;
-      const bezueger = summe(pop, 65, KAL.maxAlter);
+      const bezueger = summe(pop, p.rentenalter, KAL.maxAlter);
       const ausgaben = bezueger * rente * dreizehnter / 1e6;
 
       const beitraege = p.beitragssatz * lohnmasse;
@@ -234,7 +235,7 @@ const AHV_MODELL = (() => {
 
       jahre.push({
         jahr: jahr,
-        bevoelkerung65plus: bezueger,
+        bevoelkerung65plus: bezueger, // Bevölkerung ab Rentenalter (Feldname aus Prototyp-Parität beibehalten)
         bevoelkerung2064: summe(pop, 20, 64),
         erwerbstaetige: erwerb,
         lohnmasse: lohnmasse,

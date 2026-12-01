@@ -1,4 +1,4 @@
-# Testdesign-Übersicht — AHV-Finanzsimulator (Tickets 01–07)
+# Testdesign-Übersicht — AHV-Finanzsimulator (Tickets 01–08)
 
 > Orakel ausschliesslich aus design.md §3/§5 (Messung 28.11.2026, HEAD 8709829) und requirements.md; Implementierung nicht gelesen. Nähte gemäss spec.md «Testing Decisions»: Kern-API Node, Artefaktvertrag, DOM manuell.
 
@@ -13,8 +13,9 @@
 | 05 Jahrestabelle, Formelblock | M05-1…M05-3 (DOM; Daten durch T01-1/6/7/12 gepinnt) | FR-021, FR-010, FR-019, FR-008 (Anzeige), FR-026, NFR-002 | 01, 03 |
 | 06 Historie-Modus | T06-1 (Kern), M06-1…M06-3 (DOM) | FR-024, FR-025, FR-026, C-003 | 01, 02 |
 | 07 Abnahme (contract) | T07-1, T07-2 (Artefakt), M07-1, M07-2 (DOM/Prozess) | alle FR-016–026 (Traceability), NFR-001, NFR-004 | 02–06 |
+| 08 Rentenalter | T-R1…T-R4 (Kern) | FR-004, FR-006, FR-016, FR-018, NFR-003, NFR-004 | 01, 03 |
 
-Zählung: 20 automatisierte Fälle (16 Kern-API `unit`, 4 Artefakt/`contract`), 18 manuelle Checklisten-Punkte; Nutzen-Retest-Entscheide: 4 gestrichen, 2 geschärft, 1 neu ergänzt (siehe unten).
+Zählung: 24 automatisierte Fälle (20 Kern-API `unit`, 4 Artefakt/`contract`), 18 manuelle Checklisten-Punkte; Nutzen-Retest-Entscheide: 4 gestrichen, 2 geschärft, 1 neu ergänzt (siehe unten).
 
 
 ## Gestrichene und geschärfte Fälle (Nutzen-Retest)

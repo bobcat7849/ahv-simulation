@@ -23,9 +23,9 @@ Primärquelle für Modelllogik und Kalibrierwerte ist der Wegwerf-Prototyp `prot
 - **FR-001**: Die Anwendung MUSS die AHV-Finanzen für die Jahre 2026 bis 2065 in Jahresschritten simulieren.
 - **FR-002**: Die Anwendung MUSS die BFS-Wohnbevölkerung 2024 als Startwert in Ein-Jahres-Kohorten 0–95+ abbilden und je Jahr fortschreiben: altern, mit einer altersabhängigen Sterberate sterben, konstante Geburten addieren und die Nettowanderung nach dem Altersmuster 15 % 0–19, 55 % 20–39, 28 % 40–64, 2 % 65+ verteilen.
 - **FR-003**: Die Anwendung MUSS die Sterberate linear über den Horizont so verschieben, dass die Lebenserwartung 2065 um den eingestellten Wert höher liegt als 2026.
-- **FR-004**: Die Anwendung MUSS die Erwerbstätigen aus der Bevölkerung 15–64 mit der konstanten Quote 0,87 und aus der Bevölkerung 65+ mit der konstanten Quote 0,13 ableiten.
+- **FR-004**: Die Anwendung MUSS die Erwerbstätigen aus der Bevölkerung 15 bis Rentenalter−1 mit der konstanten Quote 0,87 und aus der Bevölkerung ab Rentenalter mit der konstanten Quote 0,13 ableiten.
 - **FR-005**: Die Anwendung MUSS die Lohnmasse als Erwerbstätige × Bruttolohn je Erwerbstätigen berechnen; der Bruttolohn wächst mit dem Lohnwachstums-Regler.
-- **FR-006**: Die Anwendung MUSS die Ausgaben als 65+-Bevölkerung × 30'700 CHF je 65+-Einwohner berechnen (Kalibrierwert ohne 13. Rente; HE und Verwaltung enthalten) und diesen Wert mit dem gemischten Rentenindex fortschreiben: 50 % Teuerung, 50 % Lohnwachstum.
+- **FR-006**: Die Anwendung MUSS die Ausgaben als Bevölkerung ab Rentenalter × 30'700 CHF je Rentner berechnen (Kalibrierwert ohne 13. Rente; HE und Verwaltung enthalten) und diesen Wert mit dem gemischten Rentenindex fortschreiben: 50 % Teuerung, 50 % Lohnwachstum. Der Kalibrierwert ist für Rentenalter 65 kalibriert und bleibt je Rentner konstant, auch bei einem anderen Rentenalter (bewusste Vereinfachung).
 - **FR-007**: Die Anwendung MUSS auf die Ausgaben nach FR-006 ab 2026 zusätzlich den Faktor 13/12 anwenden (13. AHV-Rente; erste Auszahlung Dezember 2026).
 - **FR-008**: Die Anwendung MUSS den Fondsertrag als Rendite × positiven Fondsstand am Jahresanfang berechnen; bei negativem Fondsstand ist der Ertrag null (keine Zinslast).
 - **FR-009**: Die Anwendung MUSS den Fondsstand je Jahr als Fondsstand Vorjahr + Einnahmen − Ausgaben berechnen.
@@ -38,9 +38,9 @@ Primärquelle für Modelllogik und Kalibrierwerte ist der Wegwerf-Prototyp `prot
 
 ### 3.2 Eingaben
 
-- **FR-016**: Die Anwendung MUSS die neun Regler gemäss Tabelle 1 anbieten.
+- **FR-016**: Die Anwendung MUSS die zehn Regler gemäss Tabelle 1 anbieten.
 - **FR-017**: Die Anwendung MUSS Teuerung und Geburten als eigene Regler anbieten; Teuerung wirkt auf den Rentenindex, Geburten auf die Bevölkerungsfortschreibung.
-- **FR-018**: Die Anwendung MUSS genau drei geführte Szenarien auf Knopfdruck anbieten und dabei die Regler auf die Szenario-Werte setzen: «BSV-Basis» (Default-Parameter), «Reformpaket» (MWST-Anteil 1,5 Punkte, Lohnbeitragssatz 9,4 %, Fondsrendite 4,0 %) und «Alterung verschärft» (Lebenserwartung +5 Jahre bis 2065, Nettowanderung 37'500 p.a.). Ein Szenario «Beitragssatz eingefroren» entfällt bewusst, weil der Ausgleichssatz die Aussage sauberer zeigt; der finanzierungsnötige Satz ersetzt die Szenarien nicht.
+- **FR-018**: Die Anwendung MUSS genau drei geführte Szenarien auf Knopfdruck anbieten und dabei die Regler auf die Szenario-Werte setzen: «BSV-Basis» (Regler auf den Default-Werten, damit auch das Rentenalter auf 65), «Reformpaket» (MWST-Anteil 1,5 Punkte, Lohnbeitragssatz 9,4 %, Fondsrendite 4,0 %) und «Alterung verschärft» (Lebenserwartung +5 Jahre bis 2065, Nettowanderung 37'500 p.a.). Ein Szenario «Beitragssatz eingefroren» entfällt bewusst, weil der Ausgleichssatz die Aussage sauberer zeigt; der finanzierungsnötige Satz ersetzt die Szenarien nicht.
 - **FR-019**: Die Anwendung MUSS nach jeder Regleränderung alle Kennzahlen, Diagramme und Tabellenwerte neu berechnen und ohne Seitenneuladen anzeigen.
 
 **Tabelle 1 — Regler**
@@ -53,6 +53,7 @@ Primärquelle für Modelllogik und Kalibrierwerte ist der Wegwerf-Prototyp `prot
 | Fondsrendite | 2,5 % p.a. | −2 % bis 6 % |
 | Nettowanderung | 75'000 Personen p.a. | 0–150'000 |
 | Lebenserwartung bis 2065 | +3 Jahre | +0 bis +8 Jahre |
+| Rentenalter | 65 Jahre | 62–70 Jahre |
 | Lohnwachstum | 1,8 % p.a. | 0–4 % |
 | Teuerung | 1,0 % p.a. | 0–3 % |
 | Geburten | 82'000 p.a. | 50'000–120'000 |
@@ -71,7 +72,7 @@ Primärquelle für Modelllogik und Kalibrierwerte ist der Wegwerf-Prototyp `prot
 
 - **NFR-001**: Die Anwendung MUSS als eine einzelne HTML-Datei per Doppelklick ohne Server, Netzwerk und CDN lauffähig sein; alle Stile, Skripte und Daten sind inline.
 - **NFR-002**: Alle Kalibrierwerte und festen Modellannahmen MÜSSEN in einem benannten Kalibrierobjekt liegen und je Wert eine kurze Begründung oder Quelle tragen; die Default-Werte der Regler stehen in einem separaten Standardobjekt.
-- **NFR-003**: Der Rechenkern MUSS eine reine Funktion ohne DOM- oder Browserzugriff sein, für dieselben Eingaben dasselbe Ergebnis liefern und ohne die HTML-Seite in einer anderen Codebasis ausführbar sein. Er DARF Eingabewerte nicht auf die Reglerbereiche (Tabelle 1) begrenzen — die Bereichsdurchsetzung liegt in der Oberfläche — und MUSS fehlende Eingabeschlüssel auf die Default-Werte (Tabelle 1) zurückfallen lassen.
+- **NFR-003**: Der Rechenkern MUSS eine reine Funktion ohne DOM- oder Browserzugriff sein, für dieselben Eingaben dasselbe Ergebnis liefern und ohne die HTML-Seite in einer anderen Codebasis ausführbar sein. Er DARF Eingabewerte nicht auf die Reglerbereiche (Tabelle 1) begrenzen — die Bereichsdurchsetzung liegt in der Oberfläche — und MUSS fehlende Eingabeschlüssel auf die Default-Werte (Tabelle 1) zurückfallen lassen; fehlt `rentenalter`, gilt der Default 65.
 - **NFR-004**: Bei Default-Parametern MUSS die relative Abweichung zu den BSV-Referenzwerten 2026 bei Ausgaben und Einnahmen unter 3 % liegen, 2030 der Fondsstand innerhalb von ±2 Mrd CHF und 2035 innerhalb von ±3 Mrd CHF; 2040 ist kein Abnahmekriterium. Jede Änderung an Kalibrierwerten (NFR-002) oder BSV-Referenzpunkten MUSS den automatisierten Vergleich erneut erfüllen. *Der Prototyp erreicht 2030 −1,4 Mrd und 2035 −2,9 Mrd; die Differenz folgt aus den tieferen Umlagedefiziten der Mittelsjahre (Einnahmepfad), nicht aus fehlenden Umwertungsgewinnen — die Rendite steht für das gesamte Anlageergebnis inkl. Kursschwankungen (OQ-001).*
 
 ## 5. Constraints

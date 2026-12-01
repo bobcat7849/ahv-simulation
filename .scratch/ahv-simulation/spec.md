@@ -42,7 +42,7 @@ Eine einzelne deutsche HTML-Seite, per Doppelklick offline zu öffnen. Sie simul
 
 Module und ihre Verträge (Struktur- und Dateizuordnung stehen verbindlich in design.md §2 und werden hier nicht wiederholt):
 
-- **Rechenkern** — reine Funktionen, DOM-frei, in Node ohne Seite ausführbar. Besitzt als Daten-Eigentum die Kalibrierung (jeder Wert mit Quelle oder Begründung), die neun Regler-Defaults, die Szenariotabelle (id, titel, params; Erklärtexte bleiben in der Schale), die BSV-Referenzpunkte und die amtliche Historie; die letzten beiden sind reine Anzeige, nie Modellinput. Der Kern klampft nicht und validiert nicht — Bereichsdurchsetzung ist UI-Politik. Schnittstelle (aus dem Prototyp, gekürzt):
+- **Rechenkern** — reine Funktionen, DOM-frei, in Node ohne Seite ausführbar. Besitzt als Daten-Eigentum die Kalibrierung (jeder Wert mit Quelle oder Begründung), die zehn Regler-Defaults, die Szenariotabelle (id, titel, params; Erklärtexte bleiben in der Schale), die BSV-Referenzpunkte und die amtliche Historie; die letzten beiden sind reine Anzeige, nie Modellinput. Der Kern klampft nicht und validiert nicht — Bereichsdurchsetzung ist UI-Politik. Schnittstelle (aus dem Prototyp, gekürzt):
 
 ```
 /* aus dem Prototyp — Modulschnittstelle des Rechenkerns (gekürzt) */

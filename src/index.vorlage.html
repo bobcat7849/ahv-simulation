@@ -27,7 +27,7 @@
   <h2 class="nur-projektion">Kennzahlen über den Horizont</h2>
   <div class="kennzahlen nur-projektion" id="kennzahlen"></div>
 
-  <!-- Stellschrauben: die neun Reglerfelder (FR-016/017, Bereiche nach Tabelle 1)
+  <!-- Stellschrauben: die zehn Reglerfelder (FR-016/017, Bereiche nach Tabelle 1)
        baut src/anwendung.js in #regler; der Knopf stellt die Kern-Defaults her. -->
   <h2 class="nur-projektion">Stellschrauben</h2>
   <div class="regler nur-projektion" id="regler"></div>
@@ -79,8 +79,8 @@
     </div>
     <div class="karte nur-projektion">
       <h3>Bevölkerung nach Alter</h3>
-      <div class="untertitel">Millionen Personen, 20–64 im Erwerbsalter und 65+</div>
-      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>65+</span><span><i class="punkt" style="background:var(--tinte)"></i>20–64</span></div>
+      <div class="untertitel">Millionen Personen, 20–64 im Erwerbsalter und ab Rentenalter</div>
+      <div class="legende"><span><i class="punkt" style="background:var(--akzent)"></i>ab Rentenalter</span><span><i class="punkt" style="background:var(--tinte)"></i>20–64</span></div>
       <div id="chartBevoelkerung"></div>
     </div>
   </div>
@@ -101,7 +101,7 @@
       <thead>
         <tr>
           <th>Jahr</th>
-          <th>65+ (Mio.)</th>
+          <th>Rentner (ab Rentenalter, Mio.)</th>
           <th>Beiträge</th>
           <th>MWST</th>
           <th>Bund</th>
@@ -120,7 +120,7 @@
        transparent. Geldwerte in Mrd. Franken wie in der Tabelle. -->
   <div class="formeln nur-projektion">
     Alle Geldwerte in Mrd. Franken.<br>
-    <code>Ausgaben = Bezüger 65+ × Ø-Rente × 13/12</code><br>
+    <code>Ausgaben = Bezüger ab Rentenalter (Default 65) × Ø-Rente × 13/12</code><br>
     <code>Einnahmen = Satz × Lohnmasse + MWST-Punkt × 4'842 Mio. (2.5 %/Jahr) + Bundesanteil × Ausgaben + Rendite × Fonds</code><br>
     <code>Fonds(t+1) = Fonds(t) + Einnahmen − Ausgaben</code><br>
     <code>Nötiger Satz = (Ausgaben − MWST − Bundesbeitrag − Fondsertrag) / Lohnmasse</code><br>
